@@ -85,7 +85,19 @@
               <span v-if="column.id === 'name'" class="results__name" :title="row.file.name">
                 <component :is="iconFor(row.file.mimetype, row.file.isFolder)" :size="20" />
                 <span>
-                  {{ row.file.name }}
+                  <!--
+                    The name opens the file, as the person chose; the rest of
+                    the row selects it. A bare <button>: NcButton's padding and
+                    height would break the row's line.
+                  -->
+                  <button type="button"
+                          class="results__open"
+                          :class="{ 'results__open--opens': row.file.isFolder || nameAction !== 'details' }"
+                          :title="row.file.isFolder ? t('Open folder') : fileOpenActionLabel(nameAction)"
+                          @click.stop="openName(row.file, $event)"
+                          @dblclick.stop>
+                    {{ row.file.name }}
+                  </button>
                   <!--
                     The passage that matched, under the name it belongs to. A
                     content search returns files whose relevance is invisible
@@ -136,6 +148,8 @@ import {
   sortStartsDescending,
 } from '../filters/columns'
 import { buildRows } from '../filters/grouping'
+import { editorFor, openInEditor } from '../services/editor'
+import { fileOpenActionLabel, openFile, readFileOpenAction, type FileOpenAction } from '@doconext/nc-ui'
 import FileCommands from './FileCommands.vue'
 import SortHeader from './SortHeader.vue'
 import type { ColumnPref, FileResult, GroupScope } from '../types/Search'
@@ -143,7 +157,7 @@ import type { ColumnPref, FileResult, GroupScope } from '../types/Search'
 const { t } = useI18n()
 const preferences = usePreferencesStore()
 const search = useSearchStore()
-const { fileLink, folderLink } = useFileCommands()
+const { fileLink, folderLink, openInDesktop } = useFileCommands()
 const { widthOf: storedWidth, setWidth } = useColumnWidths()
 
 const props = defineProps<{
@@ -255,20 +269,57 @@ const visibleRows = computed(() => {
   })
 })
 
+/** What the person chose for a click on a file's name, and for a double-click on its row. */
+const nameAction = computed<FileOpenAction>(() => readFileOpenAction(preferences.nameClick, 'name', { folder: true }))
+const doubleClickAction = computed<FileOpenAction>(() => readFileOpenAction(preferences.doubleClick, 'doubleClick', { folder: true }))
+
 /**
- * What a double-click does is the user's choice.
- * @param file
+ * Opens a result as the person chose. A folder always opens, in Files: that
+ * is going somewhere, not a choice. "Here" starts the file's editor over this
+ * page when there is one the user may write with: a new tab first loads all
+ * of Files and only then the editor, which on a measured test document took
+ * twice as long. Any other file gets Nextcloud's permalink in a new tab.
+ * @param file the result
+ * @param action the chosen action
+ */
+function openAs(file: FileResult, action: FileOpenAction) {
+  if (file.isFolder) {
+    window.open(folderLink(file), '_blank', 'noreferrer')
+    return
+  }
+  void openFile(action, file.fileid, {
+    here: () => {
+      const editor = editorFor(file)
+      if (editor) {
+        void openInEditor(file, editor)
+      } else {
+        window.open(fileLink(file), '_blank', 'noreferrer')
+      }
+    },
+    details: () => showDetails(file),
+    local: () => openInDesktop(file),
+    folder: () => window.open(folderLink(file), '_blank', 'noreferrer'),
+  })
+}
+
+/**
+ * Only the first click: a double-click on the name is still one opening.
+ * @param file the result whose name was clicked
+ * @param event the click
+ */
+function openName(file: FileResult, event: MouseEvent) {
+  if (event.detail > 1) {
+    return
+  }
+  openAs(file, nameAction.value)
+}
+
+/**
+ * A double-click on the row; the first of its two clicks already selected it.
+ * @param file the result
  */
 function activate(file: FileResult) {
-  switch (preferences.doubleClick) {
-    case 'folder':
-      window.open(folderLink(file), '_blank', 'noreferrer')
-      break
-    case 'none':
-      break
-    default:
-      window.open(fileLink(file), '_blank', 'noreferrer')
-  }
+  openAs(file, doubleClickAction.value)
 }
 
 /**
@@ -651,6 +702,28 @@ function nudge(event: KeyboardEvent, column: ColumnPref) {
     overflow: hidden;
     font-size: 90%;
     line-height: 1.35;
+  }
+
+  // Reads as the name it is, and as a link when it opens something.
+  &__open {
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+
+    &--opens:hover {
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--color-primary-element);
+      outline-offset: 2px;
+    }
   }
 
   &__name {

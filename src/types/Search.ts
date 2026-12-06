@@ -407,7 +407,9 @@ export interface Preferences {
   pageSize: number
   sort: string
   descending: boolean
-  /** What a double-click on a row does: open | folder | none. */
+  /** What a click on a file's name does: a FileOpenAction from `@doconext/nc-ui`, '' for its default. */
+  nameClick?: string
+  /** What a double-click on a row does: the same, read with readFileOpenAction. */
   doubleClick: string
   /**
    * Whether the details panel is on screen. A view option, not a live state: it

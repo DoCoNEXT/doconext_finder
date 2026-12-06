@@ -338,5 +338,5 @@ export function useFileCommands(onChanged?: (_file: FileResult) => void) {
     return commands
   }
 
-  return { commandsFor, fileLink, folderLink, hasPreview: computed(() => preview.file !== null) }
+  return { commandsFor, fileLink, folderLink, openInDesktop, hasPreview: computed(() => preview.file !== null) }
 }

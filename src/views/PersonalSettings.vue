@@ -36,16 +36,24 @@
     <section class="settings__section">
       <h4>{{ t('Behaviour') }}</h4>
 
-      <label class="settings__row">
-        <span>{{ t('Double-clicking a result') }}</span>
-        <select :value="preferences.doubleClick" @change="onDoubleClick">
-          <option value="open">{{ t('Opens the file') }}</option>
-          <option value="folder">{{ t('Opens its folder') }}</option>
-          <option value="none">{{ t('Does nothing') }}</option>
-        </select>
-      </label>
+      <div class="settings__clicks">
+        <DcnFileOpenSetting :model-value="nameClick"
+                            gesture="name"
+                            folder
+                            @update:model-value="preferences.setNameClick($event)" />
+        <DcnFileOpenSetting :model-value="doubleClick"
+                            gesture="doubleClick"
+                            folder
+                            @update:model-value="preferences.setDoubleClick($event)" />
+      </div>
       <p class="muted settings__hint">
-        {{ t('A single click selects a result; its details appear in the panel when the panel is open.') }}
+        {{ t('A click beside the name selects a result; its details appear in the panel when the panel is open. A folder always opens.') }}
+      </p>
+      <p class="muted settings__hint">
+        {{ t('Open it here: a file you may edit opens in its editor on top of Finder; close it to return to your results. Other files open in Files in a new tab.') }}
+      </p>
+      <p class="muted settings__hint">
+        {{ t('DoCoNEXT Core offers the same choices for a record\'s Folder view, and keeps them apart.') }}
       </p>
 
       <template v-if="contentSearch">
@@ -110,6 +118,7 @@ import { NcButton, NcCheckboxRadioSwitch, NcColorPicker, NcSettingsSection } fro
 import { useI18n } from '../composables/useI18n'
 import { useColumnWidths } from '../composables/useColumnWidths'
 import { usePreferencesStore } from '../stores/preferencesStore'
+import { DcnFileOpenSetting, readFileOpenAction } from '@doconext/nc-ui'
 import { useSearchStore } from '../stores/searchStore'
 import { readableTextOn } from '../filters/colors'
 import { HAS_CONTENT_SEARCH, HAS_RICH_PREVIEW, PRODUCT_NAME } from '../constants'
@@ -183,9 +192,8 @@ function onSort(event: Event) {
   preferences.setDefaultSort((event.target as HTMLSelectElement).value, preferences.descending)
 }
 
-function onDoubleClick(event: Event) {
-  preferences.setDoubleClick((event.target as HTMLSelectElement).value)
-}
+const nameClick = computed(() => readFileOpenAction(preferences.nameClick, 'name', { folder: true }))
+const doubleClick = computed(() => readFileOpenAction(preferences.doubleClick, 'doubleClick', { folder: true }))
 
 /**
  * Reset drops a column layout that may have taken a while to arrange, so it
@@ -221,6 +229,13 @@ function confirmReset() {
   gap: 16px;
   max-width: 420px;
   margin-bottom: 10px;
+}
+
+.settings__clicks {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 480px;
 }
 
 .settings__hint {

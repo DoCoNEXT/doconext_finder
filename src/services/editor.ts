@@ -5,6 +5,7 @@
  * both apps: an editor is installed for the file's type, and the user may
  * change it.
  */
+import { nextTick, ref } from 'vue'
 import type { FileResult } from '../types/Search'
 
 /** Permission.UPDATE in `@nextcloud/files`; written out to avoid the dependency. */
@@ -19,7 +20,7 @@ interface ViewerHandler {
 }
 
 interface ViewerApi {
-  openWith(handlerId: string, options: { path: string }): void
+  openWith(handlerId: string, options: { path: string, onClose?: () => void }): void
   availableHandlers?: ViewerHandler[]
 }
 
@@ -43,9 +44,23 @@ export function editorFor(file: Pick<FileResult, 'isFolder' | 'mimetype' | 'perm
 }
 
 /**
+ * Whether an editor is open over the page. The details panel steps aside
+ * meanwhile: Viewer leaves room for any `aside.app-sidebar` it finds on screen
+ * when it opens (that is how it sits beside Files' own sidebar), and beside
+ * ours it left the document a third of the screen narrower.
+ */
+export const editorOpen = ref(false)
+
+/**
  * @param file the row
  * @param editor the handler editorFor() named
  */
-export function openInEditor(file: Pick<FileResult, 'path'>, editor: string): void {
-  viewer()?.openWith(editor, { path: `/${file.path.replace(/^\/+/, '')}` })
+export async function openInEditor(file: Pick<FileResult, 'path'>, editor: string): Promise<void> {
+  editorOpen.value = true
+  // Viewer measures the sidebar as it opens, so the panel must be gone first.
+  await nextTick()
+  viewer()?.openWith(editor, {
+    path: `/${file.path.replace(/^\/+/, '')}`,
+    onClose: () => { editorOpen.value = false },
+  })
 }

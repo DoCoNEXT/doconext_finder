@@ -39,6 +39,8 @@ interface State {
   pageSize: number
   sort: string
   descending: boolean
+  /** What a click on a file's name and a double-click on its row do; '' is the package's default. */
+  nameClick: string
   doubleClick: string
   /** Whether the details panel is on screen; see `Preferences.sidebarPinned`. */
   sidebarPinned: boolean
@@ -63,7 +65,8 @@ export const usePreferencesStore = defineStore('preferences', {
     pageSize: 50,
     sort: 'mtime',
     descending: true,
-    doubleClick: 'open',
+    nameClick: '',
+    doubleClick: '',
     sidebarPinned: false,
     searchContent: false,
     highlightColor: '',
@@ -105,6 +108,7 @@ export const usePreferencesStore = defineStore('preferences', {
       this.pageSize = preferences.pageSize
       this.sort = preferences.sort
       this.descending = preferences.descending
+      this.nameClick = preferences.nameClick ?? ''
       this.doubleClick = preferences.doubleClick
       this.sidebarPinned = preferences.sidebarPinned
       this.searchContent = preferences.searchContent ?? false
@@ -123,6 +127,7 @@ export const usePreferencesStore = defineStore('preferences', {
           pageSize: this.pageSize,
           sort: this.sort,
           descending: this.descending,
+          nameClick: this.nameClick,
           doubleClick: this.doubleClick,
           sidebarPinned: this.sidebarPinned,
           searchContent: this.searchContent,
@@ -273,6 +278,11 @@ export const usePreferencesStore = defineStore('preferences', {
       this.save()
     },
 
+    setNameClick(action: string) {
+      this.nameClick = action
+      this.save()
+    },
+
     setDoubleClick(action: string) {
       this.doubleClick = action
       this.save()
@@ -314,7 +324,8 @@ export const usePreferencesStore = defineStore('preferences', {
       this.pageSize = 50
       this.sort = 'mtime'
       this.descending = true
-      this.doubleClick = 'open'
+      this.nameClick = ''
+      this.doubleClick = ''
       this.sidebarPinned = false
       // An empty column list makes the server rebuild the defaults and hand
       // them back, so the defaults live in one place.
