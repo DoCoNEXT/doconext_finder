@@ -52,8 +52,21 @@ class PreferencesService
     /** Page sizes offered. Bounded because every row costs a preview request later. */
     public const PAGE_SIZES = [25, 50, 100, 200];
 
-    /** What a double-click on a row does. */
-    public const CLICK_ACTIONS = ['open', 'folder', 'none'];
+    /**
+     * What a click on a file's name and a double-click on its row may do: the
+     * actions `@doconext/nc-ui` offers, which owns their defaults and what
+     * each one does. '' is "never chosen", which the package reads as its
+     * default — the same one DoCoNEXT Core uses.
+     */
+    public const CLICK_ACTIONS = ['here', 'files-new-tab', 'files-this-tab', 'local', 'folder', 'details', 'nothing'];
+
+    /**
+     * A double-click choice from before the package's list, stored by anyone
+     * who saved a preference since; read as the action that does the same.
+     * "open" opened the editor over the page, or Files in a new tab when there
+     * was none, which is what "here" does in Finder.
+     */
+    private const LEGACY_CLICK_ACTIONS = ['open' => 'here', 'tab' => 'files-new-tab', 'none' => 'nothing'];
 
     /**
      * A colour the user picked for the marked search terms in a preview, as
@@ -112,14 +125,27 @@ class PreferencesService
             // A metadata key is a valid sort too, as long as it is still indexed.
             'sort'          => $this->sanitiseSort($sort),
             'descending'    => (bool)($raw['descending'] ?? true),
-            'doubleClick'   => in_array($raw['doubleClick'] ?? '', self::CLICK_ACTIONS, true)
-                ? (string)$raw['doubleClick']
-                : 'open',
+            'nameClick'     => $this->sanitiseClick($raw['nameClick'] ?? '', false),
+            'doubleClick'   => $this->sanitiseClick($raw['doubleClick'] ?? '', true),
             'sidebarPinned' => (bool)($raw['sidebarPinned'] ?? false),
             // Whether a new search starts with "search file contents too" on.
             'searchContent' => (bool)($raw['searchContent'] ?? false),
             'highlightColor' => $this->sanitiseColour($raw['highlightColor'] ?? ''),
         ];
+    }
+
+    /**
+     * A click action, or '' for the package's default. "Do nothing" is for a
+     * double-click only: a name that did nothing on a click would read as broken.
+     */
+    private function sanitiseClick(mixed $raw, bool $doubleClick): string
+    {
+        $action = is_string($raw) ? (self::LEGACY_CLICK_ACTIONS[$raw] ?? $raw) : '';
+        if ($action === 'nothing' && !$doubleClick) {
+            return '';
+        }
+
+        return in_array($action, self::CLICK_ACTIONS, true) ? $action : '';
     }
 
     /**

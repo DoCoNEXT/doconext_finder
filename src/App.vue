@@ -100,9 +100,9 @@
       Whether it is there at all is a view option, toggled above the results and
       remembered: closing it here turns that option off, so the button does the
       one thing its cross promises. The selection survives, and the row stays
-      highlighted.
+      highlighted. It steps aside while an editor is open; see editorOpen.
     -->
-    <FileDetails v-if="showsResults && preferences.sidebarPinned"
+    <FileDetails v-if="showsResults && preferences.sidebarPinned && !editorOpen"
                  :file="selection.file"
                  :highlight="highlight"
                  @close="preferences.setSidebarPinned(false)"
@@ -135,6 +135,7 @@ import { useSelectionStore } from './stores/selectionStore'
 import { useHistoryStore } from './stores/historyStore'
 import { APP_ID, PRODUCT_NAME } from './constants'
 import FileDetails from './components/FileDetails.vue'
+import { editorOpen } from './services/editor'
 import FilePreviewDialog from './components/FilePreviewDialog.vue'
 import SearchView from './views/SearchView.vue'
 import FavoritesView from './views/FavoritesView.vue'

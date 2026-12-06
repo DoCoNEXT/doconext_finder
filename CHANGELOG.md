@@ -7,6 +7,21 @@ numbers are the ones in `appinfo/info.xml`.
 ## [Unreleased]
 
 ### Changed
+- A click on a result's name opens it, and so does a double-click on its
+  row; a click beside the name still selects it. What each of the two does
+  is your choice in your personal settings: open it here, in Files in a new
+  tab or this one, in the app on your computer, its folder, or show its
+  details (and, for a double-click, nothing). The same choices and defaults
+  as a record's Folder view in DoCoNEXT Core, from `@doconext/nc-ui`, which
+  moves from 0.1.1 to the version that has them. A double-click choice you
+  made before keeps doing the same.
+- Opening a document here, if you may edit it, starts its editor on top of
+  Finder instead of in a new tab that first loads Files: on a test document
+  it was ready in about 8 seconds instead of 16 to 22. Closing the editor
+  brings back your results. Files without an editor, or that you may only
+  read, open in Files in a new tab.
+- The details panel steps aside while an editor is open, so the document gets
+  the whole screen; it comes back when the editor closes.
 - The details panel adds and removes a favorite from its menu, as the menu of
   a search result does, instead of with a star beside the file's name.
 

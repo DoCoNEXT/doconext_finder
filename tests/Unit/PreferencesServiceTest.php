@@ -59,6 +59,47 @@ class PreferencesServiceTest extends TestCase
         $this->assertTrue($this->serviceReading(['searchContent' => true])->get('alice')['searchContent']);
     }
 
+    /**
+     * Do:     read the click choices of someone who never chose, and of someone who did.
+     * Expect: '' (the package's default) when never chosen; a choice the package offers is kept.
+     * Why:    the default lives in @doconext/nc-ui, so Core and Finder start alike.
+     */
+    public function testClickChoicesAreTheUsersOrThePackageDefault(): void
+    {
+        $never = $this->serviceReading([])->get('alice');
+        $this->assertSame('', $never['nameClick']);
+        $this->assertSame('', $never['doubleClick']);
+
+        $chosen = $this->serviceReading(['nameClick' => 'local', 'doubleClick' => 'folder'])->get('alice');
+        $this->assertSame('local', $chosen['nameClick']);
+        $this->assertSame('folder', $chosen['doubleClick']);
+    }
+
+    /**
+     * Do:     read a double-click choice saved before the package's list.
+     * Expect: the action that does the same.
+     * Why:    everyone who ever saved a preference has one stored, and it must keep working.
+     */
+    public function testAnOlderDoubleClickChoiceKeepsDoingTheSame(): void
+    {
+        foreach (['open' => 'here', 'tab' => 'files-new-tab', 'folder' => 'folder', 'none' => 'nothing'] as $old => $new) {
+            $this->assertSame($new, $this->serviceReading(['doubleClick' => $old])->get('alice')['doubleClick'], $old);
+        }
+    }
+
+    /**
+     * Do:     store a click choice the package does not offer.
+     * Expect: the default instead; "do nothing" only for a double-click.
+     * Why:    a name that does nothing on a click reads as broken, and there is no download.
+     */
+    public function testAChoiceOutsideTheListIsTheDefault(): void
+    {
+        foreach (['download', 'nothing', 'none', null, ['here']] as $raw) {
+            $this->assertSame('', $this->serviceReading(['nameClick' => $raw])->get('alice')['nameClick'], var_export($raw, true));
+        }
+        $this->assertSame('', $this->serviceReading(['doubleClick' => 'download'])->get('alice')['doubleClick']);
+    }
+
     public function testNameColumnComesFirstWhateverWasStored(): void
     {
         // Stored before the grid pinned its first column, when name could move.
