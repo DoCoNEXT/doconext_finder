@@ -313,9 +313,15 @@ jobs:
       # the server is not involved. The fix is minimatch 11, which webdav does
       # not accept yet (its latest still wants ^9), and forcing a major under
       # it risks the file picker. Drop this id once webdav moves to >=11.
+      #
+      # GHSA-c859-jr93-m5j4 — minimatch <=11.0.7, minimatch.escape() output
+      # that matches more or less than the literal input. Same minimatch@9
+      # under webdav, which calls minimatch() to filter a directory listing
+      # (dist/node/response.js) and never escape(), nor does Finder. No fixed
+      # 9.x exists; drop this id with the one above.
       - name: npm audit (production, blocking)
         env:
-          AUDIT_ALLOWLIST: 'GHSA-g3hv-75wg-m249'
+          AUDIT_ALLOWLIST: 'GHSA-g3hv-75wg-m249 GHSA-c859-jr93-m5j4'
         run: |
           npm audit --omit=dev --json > npm-audit.json || true
           node .github/scripts/audit-gate.mjs npm-audit.json
