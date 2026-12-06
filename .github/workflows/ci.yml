@@ -9,7 +9,6 @@ on:
     branches: [main]
     paths-ignore: &unbuilt
       - '**.md'
-      - '.github/workflows/external-pull-requests.yml'
       - '.github/dependabot.yml'
       - '.github/workflows/release.yml'
   pull_request:
