@@ -45,3 +45,19 @@ describe('describeStored', () => {
 		expect(describeStored(t, entry('Changed last week', { modifiedPreset: 'week' }))).toBe('Last 7 days')
 	})
 })
+
+// A search narrowed to a client with its matters looks further than the
+// client's own folder, and its summary has to say so: the same name with and
+// without the matters is two different searches.
+describe('a scope with the dossiers under it', () => {
+	const client = { level: 'entity' as const, id: 7, label: 'Kortewind Bouw B.V.' }
+
+	it('says the dossiers come along', () => {
+		expect(describeStored(t, entry(null, { scope: { ...client, includeChildren: true } })))
+			.toBe('In Kortewind Bouw B.V. and the dossiers under it')
+	})
+
+	it('reads as before when they do not', () => {
+		expect(describeStored(t, entry(null, { scope: client }))).toBe('In Kortewind Bouw B.V.')
+	})
+})

@@ -38,6 +38,17 @@
               :placeholder="disabled ? placeholder : t('Type to search')"
               @open="onOpen"
               @search="onSearch" />
+
+    <!-- Only where there is something under the entity: a client's matters,
+         whose folders are not inside the client's. On by default for a new
+         choice; a search saved before the choice existed keeps it off. -->
+    <NcCheckboxRadioSwitch v-if="entity !== null && hasChildren"
+                           v-model="includeChildren"
+                           class="scope__children"
+                           type="switch"
+                           :disabled="disabled">
+      {{ t('Include the dossiers under it') }}
+    </NcCheckboxRadioSwitch>
   </div>
 </template>
 
@@ -55,7 +66,7 @@
  * question with no honest answer when they disagree.
  */
 import { computed, onMounted, ref, watch } from 'vue'
-import { NcSelect } from '@nextcloud/vue'
+import { NcCheckboxRadioSwitch, NcSelect } from '@nextcloud/vue'
 import { HAS_ENTITY_SCOPE } from '../constants'
 import { useI18n } from '../composables/useI18n'
 import { useSearchStore } from '../stores/searchStore'
@@ -81,6 +92,13 @@ const entity = ref<EntityOption | null>(null)
 
 const entityOptions = ref<EntityOption[]>([])
 const searching = ref(false)
+
+/** Whether the chosen entity has entities under it the user may see. */
+const hasChildren = ref(false)
+/** Whether those come along. On for a new choice; a restored scope says for itself. */
+const includeChildren = ref(true)
+/** Answers arrive out of order; only the one for the current entity counts. */
+let childrenSeq = 0
 
 /**
  * Guards the two-way sync with the store.
@@ -151,14 +169,54 @@ watch(type, () => {
 
 watch(entity, () => {
   if (!syncing) {
+    includeChildren.value = true
+    publish()
+  }
+  askForChildren()
+}, { flush: 'sync' })
+
+watch(includeChildren, () => {
+  if (!syncing) {
     publish()
   }
 }, { flush: 'sync' })
 
+/**
+ * Whether the switch is worth showing: asked once per chosen entity. Until the
+ * answer is in, and when it cannot be had, there is no switch — the scope still
+ * says what it said.
+ *
+ * A clear "no" also takes the dossiers out of the scope. Searching them changes
+ * nothing then, but the scope's description would promise dossiers that are not
+ * there — and a saved search would be named after them.
+ */
+async function askForChildren() {
+  const seq = ++childrenSeq
+  hasChildren.value = false
+  const id = entity.value?.id
+  if (id === undefined) {
+    return
+  }
+  try {
+    const answer = await SearchApi.entityHasChildren(id)
+    if (seq === childrenSeq) {
+      hasChildren.value = answer === true
+      // Only a real no: "cannot tell" (an older Core) must not quietly drop the
+      // dossiers from a search someone may go on to save.
+      if (answer === false && includeChildren.value) {
+        includeChildren.value = false
+      }
+    }
+  } catch {
+    // No answer, no switch.
+  }
+}
+
 /** Reflects an externally set scope — a saved search, "New search", or a folder. */
 watch(() => store.query.scope, (next) => {
   const current = currentSelection()
-  if (next?.level !== current?.level || next?.id !== current?.id) {
+  if (next?.level !== current?.level || next?.id !== current?.id
+    || (next?.includeChildren === true) !== (current?.includeChildren === true)) {
     adopt()
   }
 }, { flush: 'sync' })
@@ -171,7 +229,13 @@ watch(() => store.query.scope, (next) => {
 function currentSelection() {
   const realmId = realm.value?.id ?? (type.value?.realmId || undefined)
   if (entity.value) {
-    return { level: 'entity' as const, id: entity.value.id, label: entity.value.label, realmId }
+    return {
+      level: 'entity' as const,
+      id: entity.value.id,
+      label: entity.value.label,
+      realmId,
+      includeChildren: includeChildren.value,
+    }
   }
   if (type.value) {
     return { level: 'entityType' as const, id: type.value.id, label: type.value.name, realmId }
@@ -219,6 +283,9 @@ function adopt() {
     type.value = known ?? { id: scope.id, name: scope.label, singularName: scope.label, realmId: 0 }
     realm.value = realms.value.find((candidate) => candidate.id === known?.realmId) ?? null
   } else if (scope?.level === 'entity') {
+    // Only an explicit yes: a scope saved before the choice existed searched
+    // the entity's own folder, and must go on doing so.
+    includeChildren.value = scope.includeChildren === true
     entity.value = { id: scope.id, name: scope.label, context: '', label: scope.label }
     entityOptions.value = [entity.value]
   }

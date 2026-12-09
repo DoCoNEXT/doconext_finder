@@ -15,6 +15,32 @@ export interface DistilledMetadata {
 }
 
 /**
+ * Words to look for in a free-text field — a client's name, a case number —
+ * searched as "contains". Core kept it only because the question itself holds
+ * those words: a text field has no option list to check a value against.
+ */
+export interface DistilledText {
+  /** Bare registry key, e.g. clientnaam — Core writes it as dcn_core_<key>. */
+  fieldKey: string
+  fieldLabel: string
+  fieldType: string
+  value: string
+}
+
+/**
+ * The record a name in the question turned out to be — "client Kortewind" as
+ * client CLI00001 — checked by Core against the asker's access. The search is
+ * scoped to it, and Core's scope takes in the records under it.
+ */
+export interface DistilledEntity {
+  id: number
+  name: string
+  code: string
+  /** Singular, as Core calls one of them: "Cliënt". */
+  typeName: string
+}
+
+/**
  * A question turned into filters. Every field is optional because a question
  * rarely mentions all of them — "pdf's from 2025" carries no metadata, and
  * "everything about the Jansen case" carries nothing but a topic.
@@ -42,6 +68,13 @@ export interface DistilledFileScope {
    * Never a filter on its own — see the store for where it lands.
    */
   topic: string | null
+  /**
+   * Words for free-text fields. Optional: a Core from before it knew about
+   * text fields leaves it out, and the name then stays in the topic.
+   */
+  text?: DistilledText[]
+  /** A record to scope to. Optional for the same reason as `text`. */
+  entity?: DistilledEntity | null
   /** Ready-made labels, in the order Core would show them. */
   chips: string[]
 }

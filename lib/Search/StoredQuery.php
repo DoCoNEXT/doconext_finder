@@ -95,8 +95,10 @@ final class StoredQuery
             'mimetypes' => self::mimetypes($stored, $typeFilters),
             'modifiedAfter' => $after,
             'modifiedBefore' => $before,
-            // Level and id only, as the page sends it: the label is display.
-            'scope' => $scope === null ? null : ['level' => $scope['level'] ?? '', 'id' => $scope['id'] ?? 0],
+            // Level and id, and the entities under it where chosen, as the page
+            // sends it: the label is display.
+            'scope' => $scope === null ? null : ['level' => $scope['level'] ?? '', 'id' => $scope['id'] ?? 0]
+                + (($scope['includeChildren'] ?? false) === true ? ['includeChildren' => true] : []),
             'matchAny' => (bool)($stored['matchAny'] ?? false),
             'sort' => (string)($stored['sort'] ?? 'mtime'),
             'descending' => (bool)($stored['descending'] ?? true),

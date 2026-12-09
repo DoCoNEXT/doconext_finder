@@ -175,12 +175,25 @@
       clearing one here, changing it in the filters above, or starting a new
       search all take it off the row without anything having to remember to.
     -->
-    <div v-if="scopeChips.length" class="finder__chips">
+    <div v-if="scopeChips.length || offers.length" class="finder__chips">
       <NcChip v-for="chip in scopeChips"
               :key="chip.label"
               :text="chip.label"
               :aria-label="t('Remove {filter}', { filter: chip.label })"
               @close="clearChip(chip)" />
+      <!-- What was left of the question beside the filters: one click to add,
+           rather than a term that quietly empties the result. -->
+      <NcButton v-for="offer in offers"
+                :key="offer.label"
+                class="finder__offer"
+                variant="tertiary"
+                size="small"
+                @click="acceptOffer(offer)">
+        <template #icon>
+          <Plus :size="16" />
+        </template>
+        {{ offer.label }}
+      </NcButton>
     </div>
     <!--
       A warning, not a muted aside: this says the search on screen is narrower
@@ -564,14 +577,33 @@ const message = computed(() => {
  */
 const scopeChips = computed(() => distiller.chips.value.filter((chip) => {
   switch (chip.kind) {
+    case 'offer':
+      return false
     case 'type':
       return store.query.typePresets.length > 0
     case 'topic':
       return store.query.term.trim() !== ''
+    case 'scope':
+      return store.query.scope?.level === 'entity' && store.query.scope.id === chip.value
     default:
       return store.query.conditions.some((c) => c.field === chip.field && c.value === chip.value)
   }
 }))
+
+/** Offers still open: gone once a term is set, by the offer or by hand. */
+const offers = computed(() => (store.query.term.trim() === ''
+  ? distiller.chips.value.filter((chip) => chip.kind === 'offer')
+  : []))
+
+/**
+ * Adds an offered term to the search, and runs it.
+ * @param offer what was left of the question
+ */
+function acceptOffer(offer: ScopeChip) {
+  store.query.term = String(offer.value ?? '')
+  store.query.searchContent = offer.searchContent === true
+  store.run(t, 0)
+}
 
 /**
  * @param chip the chip to take back out of the query
@@ -582,6 +614,8 @@ function clearChip(chip: ScopeChip) {
     store.query.customType = null
   } else if (chip.kind === 'topic') {
     store.query.term = ''
+  } else if (chip.kind === 'scope') {
+    store.query.scope = chip.restore ?? null
   } else {
     store.query.conditions = store.query.conditions.filter(
       (c) => !(c.field === chip.field && c.value === chip.value),

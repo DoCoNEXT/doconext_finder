@@ -210,10 +210,15 @@ export const useSearchStore = defineStore('search', {
         modifiedAfter: period.after ?? undefined,
         modifiedBefore: period.before ?? undefined,
         changedSince: this.since ?? undefined,
-        // Only the level and the id travel; the label is ours to display, and
-        // sending it back would invite the server to trust a client's wording.
+        // The level, the id, and whether an entity brings what is under it; the
+        // label is ours to display, and sending it back would invite the server
+        // to trust a client's wording.
         scope: this.query.scope
-          ? { level: this.query.scope.level, id: this.query.scope.id }
+          ? {
+            level: this.query.scope.level,
+            id: this.query.scope.id,
+            ...(this.query.scope.includeChildren ? { includeChildren: true } : {}),
+          }
           : undefined,
         matchAny: this.query.matchAny,
         sort: this.query.sort,

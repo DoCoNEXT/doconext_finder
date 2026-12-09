@@ -2,7 +2,8 @@
  * Turns what Core's distiller understood into this app's own search state.
  *
  * Not a one-to-one copy. Core hands back the pieces a WebDAV DASL query is
- * built from — mimetype patterns, an ISO date range, metadata equalities — and
+ * built from — mimetype patterns, an ISO date range, metadata equalities, words
+ * for free-text fields — and
  * this app searches the filecache through a validated FileQuery instead. Dates
  * become unix seconds, metadata keys gain their prefixes, and anything this
  * server cannot actually filter on is dropped.
@@ -15,7 +16,7 @@
 import { fileTypePresets } from './presets'
 import type { Translate } from './presets'
 import type { DistilledFileScope } from '../types/Ai'
-import type { Condition, FieldsResponse, SearchState } from '../types/Search'
+import type { Condition, FieldsResponse, ScopeSelection, SearchState } from '../types/Search'
 
 /** Core writes its registry keys into file metadata under this prefix. */
 const CORE_KEY_PREFIX = 'dcn_core_'
@@ -34,10 +35,15 @@ const META_PREFIX = 'meta:'
  */
 export interface ScopeChip {
   label: string
-  kind: 'type' | 'condition' | 'topic'
+  kind: 'type' | 'condition' | 'topic' | 'scope' | 'offer'
   /** For a condition chip: which one, matched by value rather than by index. */
   field?: string
+  /** For a scope chip, the record's id. */
   value?: string | number | boolean
+  /** For a scope chip: the scope the search had before, which removing it brings back. */
+  restore?: ScopeSelection | null
+  /** For an offer: whether accepting it looks inside the files as well as at their names. */
+  searchContent?: boolean
 }
 
 export interface AppliedScope {
@@ -81,12 +87,40 @@ export function applyDistilled(
     matchAny: false,
   }
 
+  applyEntity(scope, base, state, chips)
   applyType(t, scope, state, chips)
   applyDates(scope, schema, conditions, chips, dropped)
   applyMetadata(scope, schema, conditions, chips, dropped)
-  applyTopic(scope, state, contentSearch, chips, dropped)
+  applyText(t, scope, schema, conditions, chips, dropped)
+  applyTopic(t, scope, state, contentSearch, chips, dropped)
 
   return { state, chips, dropped }
+}
+
+/**
+ * A record the question named, as the search's scope.
+ *
+ * It replaces whatever scope the search had: "documents of client Kortewind"
+ * asked within a workspace means that client, which lies inside it, and asked
+ * within some folder it still means that client, not the folder. The chip
+ * keeps the scope it replaced, so removing it goes back rather than to
+ * everything.
+ */
+function applyEntity(scope: DistilledFileScope, base: SearchState, state: SearchState, chips: ScopeChip[]): void {
+  const entity = scope.entity
+  if (!entity) {
+    return
+  }
+
+  // With what is under it: the question names a client, and a client's
+  // documents are mostly in its matters. The switch beside the scope says so.
+  state.scope = { level: 'entity', id: entity.id, label: entity.name, includeChildren: true }
+  chips.push({
+    label: `${entity.typeName}: ${entity.name}`,
+    kind: 'scope',
+    value: entity.id,
+    restore: base.scope ?? null,
+  })
 }
 
 /**
@@ -257,16 +291,50 @@ function applyMetadata(
 }
 
 /**
+ * Words in a free-text field: "client Kortewind" as the client name containing
+ * "Kortewind". A contains rather than an equality — the question names
+ * "Kortewind", the field holds "Kortewind Bouw B.V." — and checked against this
+ * server's index for the same reason as the equalities above.
+ */
+function applyText(
+  t: Translate,
+  scope: DistilledFileScope,
+  schema: FieldsResponse | null,
+  conditions: Condition[],
+  chips: ScopeChip[],
+  dropped: string[],
+): void {
+  for (const text of scope.text ?? []) {
+    const key = CORE_KEY_PREFIX + text.fieldKey
+    const known = schema?.metadata.find((f) => f.key === key)
+    const label = t('{field} contains “{value}”', { field: text.fieldLabel, value: text.value })
+
+    if (schema !== null && (known === undefined || !known.filterable)) {
+      dropped.push(label)
+      continue
+    }
+
+    conditions.push({ field: META_PREFIX + key, operator: 'contains', value: text.value })
+    chips.push({ label, kind: 'condition', field: META_PREFIX + key, value: text.value })
+  }
+}
+
+/**
  * The subject itself — everything the distiller could not turn into a filter.
  *
- * It becomes the term with "search contents too" on, which is the only place it
- * is safe: as a name-only filter it ANDs a good scope down to nothing whenever
- * the word is not in the names, which is why it used to be offered as an opt-in
- * chip and then sent to the content search alone. Matching names *or* text has
- * neither problem — it can only widen. Without a full-text index there is still
- * nowhere safe to put it, so it is reported instead of guessed at.
+ * Alone, it is the whole question, and becomes the term with "search contents
+ * too" on: matching names *or* text can only widen, so it is safe there. Beside
+ * anything else it is offered instead of applied. A word left over next to a
+ * client and a document type — "the latest invoice of Veldhorst" leaves
+ * "invoice" — almost never appears in the names or texts of the very documents
+ * the filters found, so applying it emptied the result: measured, three
+ * questions of three went from their documents to none. Offered, it is one
+ * click away for whoever does want it.
+ *
+ * Without a full-text index the offer is a name search, which is all there is.
  */
 function applyTopic(
+  t: Translate,
   scope: DistilledFileScope,
   state: SearchState,
   contentSearch: boolean,
@@ -278,6 +346,22 @@ function applyTopic(
     return
   }
 
+  // Present while the term is set, however it was set.
+  const topicChip: ScopeChip = { label: `“${topic}”`, kind: 'topic' }
+
+  if (chips.length > 0) {
+    chips.push({
+      label: contentSearch
+        ? t('Also “{term}” in the name or text', { term: topic })
+        : t('Also “{term}” in the name', { term: topic }),
+      kind: 'offer',
+      value: topic,
+      searchContent: contentSearch,
+    }, topicChip)
+
+    return
+  }
+
   if (!contentSearch) {
     dropped.push(`“${topic}”`)
     return
@@ -285,7 +369,7 @@ function applyTopic(
 
   state.term = topic
   state.searchContent = true
-  chips.push({ label: `“${topic}”`, kind: 'topic' })
+  chips.push(topicChip)
 }
 
 /** ISO date → unix seconds at the start of that day, in the viewer's timezone. */
