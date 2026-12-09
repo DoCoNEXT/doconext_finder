@@ -46,6 +46,8 @@ numbers are the ones in `appinfo/info.xml`.
   a search result does, instead of with a star beside the file's name.
 
 ### Fixed
+- A name with an "&" in it shows as typed, where the filter summary and other
+  labels read "&amp;"; a "<" in a name or search term no longer disappears.
 - A result's name is no longer underlined under the mouse, as if one click
   would open it: one click selects it, a double click opens it.
 
