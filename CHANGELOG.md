@@ -9,10 +9,8 @@ numbers are the ones in `appinfo/info.xml`.
 ### Added
 - Smart Search finds a client, a party or a case by name or number, where it
   used to find nothing. "All documents of client Kortewind" narrows the search
-  to that client and its matters, with a chip "Cliënt: Kortewind Bouw B.V.";
-  removing the chip puts back the scope you had. A name that is not a record
-  you can see — an opposing party, say — searches the field that holds it,
-  with a chip of its own. It needs a DoCoNEXT Core that does this; with an
+  to that client and its matters. A name that is not a record you can see —
+  an opposing party, say — searches the field that holds it. It needs a DoCoNEXT Core that does this; with an
   older one the name stays a search term, as before.
 - What Smart Search cannot place beside its other filters — "invoice" in "the
   latest invoice of Veldhorst" — is offered as a button, "Also "invoice" in
@@ -44,6 +42,10 @@ numbers are the ones in `appinfo/info.xml`.
   the whole screen; it comes back when the editor closes.
 - The details panel adds and removes a favorite from its menu, as the menu of
   a search result does, instead of with a star beside the file's name.
+- What Smart Search makes of a question shows once, on the line beside
+  "Filters" with every other filter, instead of also as a second row of chips
+  below it that said the same. Only what it could not place stays below, as
+  an offer to add it.
 
 ### Fixed
 - A name with an "&" in it shows as typed, where the filter summary and other

@@ -16,7 +16,7 @@
 import { fileTypePresets } from './presets'
 import type { Translate } from './presets'
 import type { DistilledFileScope } from '../types/Ai'
-import type { Condition, FieldsResponse, ScopeSelection, SearchState } from '../types/Search'
+import type { Condition, FieldsResponse, SearchState } from '../types/Search'
 
 /** Core writes its registry keys into file metadata under this prefix. */
 const CORE_KEY_PREFIX = 'dcn_core_'
@@ -40,8 +40,6 @@ export interface ScopeChip {
   field?: string
   /** For a scope chip, the record's id. */
   value?: string | number | boolean
-  /** For a scope chip: the scope the search had before, which removing it brings back. */
-  restore?: ScopeSelection | null
   /** For an offer: whether accepting it looks inside the files as well as at their names. */
   searchContent?: boolean
 }
@@ -87,7 +85,7 @@ export function applyDistilled(
     matchAny: false,
   }
 
-  applyEntity(scope, base, state, chips)
+  applyEntity(scope, state, chips)
   applyType(t, scope, state, chips)
   applyDates(scope, schema, conditions, chips, dropped)
   applyMetadata(scope, schema, conditions, chips, dropped)
@@ -102,11 +100,9 @@ export function applyDistilled(
  *
  * It replaces whatever scope the search had: "documents of client Kortewind"
  * asked within a workspace means that client, which lies inside it, and asked
- * within some folder it still means that client, not the folder. The chip
- * keeps the scope it replaced, so removing it goes back rather than to
- * everything.
+ * within some folder it still means that client, not the folder.
  */
-function applyEntity(scope: DistilledFileScope, base: SearchState, state: SearchState, chips: ScopeChip[]): void {
+function applyEntity(scope: DistilledFileScope, state: SearchState, chips: ScopeChip[]): void {
   const entity = scope.entity
   if (!entity) {
     return
@@ -119,7 +115,6 @@ function applyEntity(scope: DistilledFileScope, base: SearchState, state: Search
     label: `${entity.typeName}: ${entity.name}`,
     kind: 'scope',
     value: entity.id,
-    restore: base.scope ?? null,
   })
 }
 
