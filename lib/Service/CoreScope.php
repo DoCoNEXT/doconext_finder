@@ -177,10 +177,30 @@ class CoreScope
             return ['roots' => [], 'truncated' => false];
         }
 
+        // A Core from before the choice takes two arguments and ignores a third:
+        // the entity's own folder, which is what that Core always answered.
         return $this->guard(
-            static fn () => $core->roots($scope->level, $scope->id),
+            static fn () => $core->roots($scope->level, $scope->id, $scope->includeChildren),
             ['roots' => [], 'truncated' => false],
         );
+    }
+
+    /**
+     * Whether an entity has entities under it the user may see — whether
+     * "and the ones under it" is worth offering. False for an entity without
+     * them, and for one the user may not see; null when it cannot be said —
+     * without Core, with a Core too old to know, or when the call fails. The
+     * difference matters: only a real "no" may take them out of a scope.
+     */
+    public function entityHasChildren(int $entityId): ?bool
+    {
+        $core = $this->core();
+        if ($core === null || !method_exists($core, 'entityHasChildren')) {
+            return null;
+        }
+
+        /** @var bool|null */
+        return $this->guard(static fn () => (bool)$core->entityHasChildren($entityId), null);
     }
 
     // ── Core ──────────────────────────────────────────────────────────────────

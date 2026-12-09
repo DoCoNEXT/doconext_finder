@@ -168,6 +168,25 @@ export const SearchApi = {
   },
 
   /**
+   * Whether an entity has entities under it that the user may see — whether
+   * "and the ones under it" is worth offering. False is also the answer for
+   * an entity the user may not see; null means it cannot be said (no Core, an
+   * older one, a failed call), which is not the same as no.
+   * @param entityId the entity chosen as scope
+   */
+  async entityHasChildren(entityId: number): Promise<boolean | null> {
+    try {
+      const { data } = await axios.get<{ hasChildren: boolean | null }>(
+        url('/scope/entity-children'),
+        { params: { entityId } },
+      )
+      return typeof data.hasChildren === 'boolean' ? data.hasChildren : null
+    } catch (error) {
+      throw describe(error)
+    }
+  },
+
+  /**
    * The DoCoNEXT Core entity a file belongs to, or null when it belongs to none
    * — which is a normal answer, not a failure.
    * @param fileId the file to ask about

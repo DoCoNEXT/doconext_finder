@@ -20,6 +20,11 @@ namespace OCA\DcnFinder\Search;
  * What the id means depends on the level. A folder id is a Nextcloud file id and
  * needs no translation; the Core levels carry Core's own ids, which
  * {@see \OCA\DcnFinder\Service\CoreScope::roots()} turns into folders.
+ *
+ * An entity can bring the entities under it along — a client its matters, whose
+ * folders are not inside the client's. That is the user's choice, and a scope
+ * without it means the entity's own folder, as every scope saved before the
+ * choice existed does.
  */
 final class FileScope
 {
@@ -38,6 +43,7 @@ final class FileScope
     private function __construct(
         public readonly string $level,
         public readonly int $id,
+        public readonly bool $includeChildren = false,
     ) {
     }
 
@@ -59,6 +65,7 @@ final class FileScope
             throw new \InvalidArgumentException('scope.id must be a positive integer');
         }
 
-        return new self($level, $id);
+        // Only an entity has anything under it to include.
+        return new self($level, $id, $level === self::LEVEL_ENTITY && ($body['includeChildren'] ?? false) === true);
     }
 }

@@ -26,7 +26,12 @@ import type { Condition, MetadataField, SearchState, StoredSearch } from '../typ
  */
 function scopePhrase(t: Translate, query: SearchState): string {
   const label = query.scope?.label ?? ''
-  return label === '' ? t('In a place you cannot open') : t('In {name}', { name: label })
+  if (label === '') {
+    return t('In a place you cannot open')
+  }
+  return query.scope?.includeChildren
+    ? t('In {name} and the dossiers under it', { name: label })
+    : t('In {name}', { name: label })
 }
 
 export function describeQuery(t: Translate, query: SearchState, metadata: MetadataField[] = []): string {

@@ -6,6 +6,26 @@ numbers are the ones in `appinfo/info.xml`.
 
 ## [Unreleased]
 
+### Added
+- Smart Search finds a client, a party or a case by name or number, where it
+  used to find nothing. "All documents of client Kortewind" narrows the search
+  to that client and its matters, with a chip "Cliënt: Kortewind Bouw B.V.";
+  removing the chip puts back the scope you had. A name that is not a record
+  you can see — an opposing party, say — searches the field that holds it,
+  with a chip of its own. It needs a DoCoNEXT Core that does this; with an
+  older one the name stays a search term, as before.
+- What Smart Search cannot place beside its other filters — "invoice" in "the
+  latest invoice of Veldhorst" — is offered as a button, "Also "invoice" in
+  the name or text", instead of being searched for. Searched for, it emptied
+  the result: the documents the filters found rarely say the word.
+- Narrowing a search to a client, or any record with records under it, offers
+  a switch "Include the dossiers under it", on by default: a client's matters
+  each have a folder of their own outside the client's, so without them the
+  search covered only what was filed on the client itself. Searches saved
+  before keep searching the record's own folder, and their summary says which
+  of the two a search does. Needs a DoCoNEXT Core that can answer it; with an
+  older one there is no switch.
+
 ### Changed
 - A click on a result's name opens it, and so does a double-click on its
   row; a click beside the name still selects it. What each of the two does

@@ -147,6 +147,23 @@ class StoredQueryTest extends TestCase
         $this->assertSame(['level' => 'folder', 'id' => 12], $request['scope']);
     }
 
+    /**
+     * Do:     run a saved search scoped to a client with its matters, and one
+     *         saved before that choice existed.
+     * Expect: the first asks for the matters; the second for the client's own
+     *         folder only.
+     * Why:    a scheduled run must search what the person chose, and a search
+     *         saved earlier must not grow by itself.
+     */
+    public function testAnEntitysChildrenTravelOnlyWhereChosen(): void
+    {
+        $with = $this->request(['scope' => ['level' => 'entity', 'id' => 7, 'label' => 'Kortewind', 'includeChildren' => true]]);
+        $older = $this->request(['scope' => ['level' => 'entity', 'id' => 7, 'label' => 'Kortewind']]);
+
+        $this->assertSame(['level' => 'entity', 'id' => 7, 'includeChildren' => true], $with['scope']);
+        $this->assertSame(['level' => 'entity', 'id' => 7], $older['scope']);
+    }
+
     public function testTheRequestIsOneFileQueryAccepts(): void
     {
         $query = FileQuery::fromArray([

@@ -132,6 +132,12 @@ export interface ScopeSelection {
    * metadata fields the way that workspace does; the server is never told.
    */
   realmId?: number
+  /**
+   * For an entity: whether the entities under it come along — a client's
+   * matters, whose folders are not inside the client's. Absent means its own
+   * folder only, which is what every scope saved before the choice meant.
+   */
+  includeChildren?: boolean
 }
 
 /** The server describes its own filterable surface, so menus aren't hardcoded. */
@@ -222,7 +228,7 @@ export interface SearchRequest {
    */
   changedSince?: number
   /** Where the search starts. Not a condition — see FileScope on the server. */
-  scope?: { level: ScopeLevel, id: number }
+  scope?: { level: ScopeLevel, id: number, includeChildren?: boolean }
   matchAny?: boolean
   limit?: number
   offset?: number

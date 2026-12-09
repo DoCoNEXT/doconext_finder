@@ -173,6 +173,26 @@ class SearchController extends ApiController
         ]);
     }
 
+    /**
+     * Whether a DoCoNEXT Core entity has entities under it that the user may
+     * see: the scope picker offers "and the ones under it" only then. Null when
+     * that cannot be said, which is not the same as no.
+     */
+    #[NoAdminRequired]
+    #[FrontpageRoute(verb: 'GET', url: '/api/scope/entity-children')]
+    public function entityChildren(): DataResponse
+    {
+        if ($this->userSession->getUser() === null) {
+            return new DataResponse(['error' => 'not authenticated'], Http::STATUS_UNAUTHORIZED);
+        }
+
+        $entityId = (int)$this->request->getParam('entityId', 0);
+
+        return new DataResponse([
+            'hasChildren' => $entityId > 0 ? $this->coreScope->entityHasChildren($entityId) : false,
+        ]);
+    }
+
     #[NoAdminRequired]
     #[FrontpageRoute(verb: 'POST', url: '/api/search')]
     public function search(): DataResponse
