@@ -101,7 +101,7 @@ and keyboard handling keep working.
   the `t` given to `configure()`; their keys go in the app's own catalogue.
 
 ## Frontend conventions
-- **Always** use the `useI18n` composable — never import `translate` from `@nextcloud/l10n` directly. Key = the English string.
+- **Always** use the `useI18n` composable — never import `translate` from `@nextcloud/l10n` directly. Key = the English string. Its result is **plain text**: the library's escaping and sanitising are off, because they are meant for `v-html` and Vue escapes text itself (with them on, "R&D" showed as "R&amp;D"). So never put a translation in `v-html`.
 - **Always** use `<NcButton>` with `variant=` (`primary`|`secondary`|`tertiary`|`error`|`warning`) — never a plain `<button>`, never `type=`.
 - Theme-safe colors: use `var(--color-primary-element)` / `-element-light` (never raw `var(--color-primary)`) for foreground/borders; `-text`-suffixed vars for text.
 - Read bootstrap data synchronously via `loadState` (`src/constants.ts`) — the PHP handler must call `InitialStateProvider::provide()`.
