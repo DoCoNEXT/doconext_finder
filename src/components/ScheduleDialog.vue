@@ -8,23 +8,30 @@
       </p>
 
       <div class="schedule-dialog__when">
-        <NcSelect v-model="frequencyOption"
-                  label="label"
-                  :options="frequencies"
-                  :clearable="false"
-                  :disabled="busy"
-                  :input-label="t('When')" />
-        <NcSelect v-if="frequency === 'weekly'"
-                  v-model="weekdayOption"
-                  label="label"
-                  :options="weekdays"
-                  :clearable="false"
-                  :disabled="busy"
-                  :input-label="t('Day')" />
-        <NcDateTimePickerNative v-model="timeValue"
-                                class="schedule-dialog__time"
-                                type="time"
-                                :label="t('Time')" />
+        <DcnField v-slot="{ id }" :label="t('When')">
+          <NcSelect v-model="frequencyOption"
+                    :input-id="id"
+                    label="label"
+                    :options="frequencies"
+                    :clearable="false"
+                    :disabled="busy" />
+        </DcnField>
+        <DcnField v-if="frequency === 'weekly'" v-slot="{ id }" :label="t('Day')">
+          <NcSelect v-model="weekdayOption"
+                    :input-id="id"
+                    label="label"
+                    :options="weekdays"
+                    :clearable="false"
+                    :disabled="busy" />
+        </DcnField>
+        <DcnField v-slot="{ id }" :label="t('Time')">
+          <!-- HH:MM, as the schedule stores it: no Date to convert. -->
+          <NcInputField :id="id"
+                        v-model="time"
+                        type="time"
+                        label-outside
+                        :disabled="busy" />
+        </DcnField>
       </div>
 
       <!--
@@ -61,8 +68,8 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { NcButton, NcDateTimePickerNative, NcNoteCard, NcSelect } from '@nextcloud/vue'
-import { DcnDialog } from '@doconext/nc-ui'
+import { NcButton, NcInputField, NcNoteCard, NcSelect } from '@nextcloud/vue'
+import { DcnDialog, DcnField } from '@doconext/nc-ui'
 import { useI18n } from '../composables/useI18n'
 import { SearchApi } from '../services/SearchApi'
 import { DEFAULT_SCHEDULE, frequencyOptions, weekdayOptions } from '../filters/schedule'
@@ -110,23 +117,6 @@ const weekdayOption = computed({
   },
 })
 
-/** HH:MM ⇄ the Date the time picker works in; only its hours and minutes count. */
-const timeValue = computed({
-  get: (): Date | null => {
-    const [hours, minutes] = time.value.split(':').map(Number)
-    if (!Number.isInteger(hours) || !Number.isInteger(minutes)) {
-      return null
-    }
-    const date = new Date()
-    date.setHours(hours, minutes, 0, 0)
-    return date
-  },
-  set: (date: Date | null) => {
-    const pad = (n: number) => String(n).padStart(2, '0')
-    time.value = date ? `${pad(date.getHours())}:${pad(date.getMinutes())}` : ''
-  },
-})
-
 async function submit() {
   await guard(() => SearchApi.setSchedule(props.entry.id, {
     frequency: frequency.value,
@@ -165,12 +155,11 @@ async function guard(action: () => Promise<unknown>) {
     margin: 0 0 8px;
   }
 
-  // The three choices on one line where there is room, each as wide as the
-  // Type and Modified filters on the Search page.
+  // The three choices on one line where there is room.
   &__when {
     display: flex;
     flex-wrap: wrap;
-    align-items: end;
+    align-items: start;
     gap: 8px 12px;
     margin: 8px 0 16px;
 
@@ -182,13 +171,6 @@ async function guard(action: () => Promise<unknown>) {
 
   &__note {
     margin: 0 0 8px;
-  }
-
-  // NcSelect carries a 4px bottom margin and the row aligns on the end, so
-  // without the same margin the time box hangs 4px below the one beside it.
-  // Three classes: the picker's own margin rule must not tie with this one.
-  & &__when &__time {
-    margin-bottom: 4px;
   }
 }
 

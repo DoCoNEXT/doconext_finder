@@ -3,13 +3,19 @@
              size="normal"
              @closing="emit('close', changed)">
     <div class="search-dialog">
-      <NcTextField ref="nameField"
-                   v-model="name"
-                   :label="t('Name')"
-                   :disabled="busy"
-                   :error="nameProblem !== ''"
-                   :helper-text="nameProblem"
-                   @keydown.enter.prevent="submit" />
+      <DcnField v-slot="{ id, describedby }"
+                :label="t('Name')"
+                required
+                :error="nameProblem || null">
+        <NcTextField :id="id"
+                     ref="nameField"
+                     v-model="name"
+                     :aria-describedby="describedby"
+                     label-outside
+                     :disabled="busy"
+                     :error="nameProblem !== ''"
+                     @keydown.enter.prevent="submit" />
+      </DcnField>
 
       <!--
       Said under the field rather than in a second dialog: choosing another
@@ -19,11 +25,16 @@
         {{ clashText }}
       </NcNoteCard>
 
-      <NcTextArea v-model="description"
-                  class="search-dialog__description"
-                  :label="t('Description (optional)')"
-                  :disabled="busy"
-                  resize="vertical" />
+      <DcnField v-slot="{ id, describedby }"
+                class="search-dialog__description"
+                :label="t('Description')">
+        <NcTextArea :id="id"
+                    v-model="description"
+                    :aria-describedby="describedby"
+                    label-outside
+                    :disabled="busy"
+                    resize="vertical" />
+      </DcnField>
 
       <!-- What is being named. Building a search and naming it are two steps;
          this is what the second one is about. -->
@@ -79,7 +90,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { NcButton, NcNoteCard, NcTextArea, NcTextField } from '@nextcloud/vue'
-import { DcnDialog } from '@doconext/nc-ui'
+import { DcnDialog, DcnField } from '@doconext/nc-ui'
 import { Link as LinkIcon } from '@lucide/vue'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import ShareRecipientsEditor from './ShareRecipientsEditor.vue'
@@ -429,11 +440,7 @@ function savedMessage(trimmed: string): string {
     margin: 4px 0 0;
   }
 
-  // Nested on purpose. NcTextArea gives its own root a top margin, and a
-  // single scoped class here only ties with that rule — load order then
-  // decided, and its 6px won: the label, which floats above the field's
-  // border, sat on the name field above it.
-  & &__description {
+  &__description {
     margin-top: 16px;
   }
 

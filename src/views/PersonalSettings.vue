@@ -3,21 +3,23 @@
     <section class="settings__section">
       <h4>{{ t('Results') }}</h4>
 
-      <label class="settings__row">
-        <span>{{ t('Results per page') }}</span>
-        <select :value="preferences.pageSize" @change="onPageSize">
-          <option v-for="size in PAGE_SIZES" :key="size" :value="size">{{ size }}</option>
-        </select>
-      </label>
-
-      <label class="settings__row">
-        <span>{{ t('Sort new searches by') }}</span>
-        <select :value="preferences.sort" @change="onSort">
-          <option v-for="option in sortOptions" :key="option.value" :value="option.value">
-            {{ option.label }}
-          </option>
-        </select>
-      </label>
+      <!-- The label on the border, as the file-open choices below have it:
+           one look for the selects on this page. -->
+      <div class="settings__selects">
+        <NcSelect :model-value="pageSizeOption"
+                  :options="pageSizeOptions"
+                  label="label"
+                  :input-label="t('Results per page')"
+                  :clearable="false"
+                  :searchable="false"
+                  @update:model-value="onPageSize" />
+        <NcSelect :model-value="sortOption"
+                  :options="sortOptions"
+                  label="label"
+                  :input-label="t('Sort new searches by')"
+                  :clearable="false"
+                  @update:model-value="onSort" />
+      </div>
 
       <NcCheckboxRadioSwitch :model-value="preferences.descending"
                              @update:model-value="preferences.setDefaultSort(preferences.sort, $event)">
@@ -114,7 +116,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
-import { NcButton, NcCheckboxRadioSwitch, NcColorPicker, NcSettingsSection } from '@nextcloud/vue'
+import { NcButton, NcCheckboxRadioSwitch, NcColorPicker, NcSelect, NcSettingsSection } from '@nextcloud/vue'
 import { useI18n } from '../composables/useI18n'
 import { useColumnWidths } from '../composables/useColumnWidths'
 import { usePreferencesStore } from '../stores/preferencesStore'
@@ -184,12 +186,25 @@ const sortOptions = computed(() => [
     .map((field) => ({ value: field.field, label: field.label })),
 ])
 
-function onPageSize(event: Event) {
-  preferences.setPageSize(Number((event.target as HTMLSelectElement).value))
+interface Option { value: string, label: string }
+
+const pageSizeOptions: Option[] = PAGE_SIZES.map((size) => ({ value: String(size), label: String(size) }))
+const pageSizeOption = computed(() => pageSizeOptions.find((o) => o.value === String(preferences.pageSize)) ?? null)
+
+/** A metadata field chosen earlier shows by its key until the schema has loaded its name. */
+const sortOption = computed<Option>(() => sortOptions.value.find((o) => o.value === preferences.sort)
+  ?? { value: preferences.sort, label: preferences.sort })
+
+function onPageSize(option: Option | null) {
+  if (option) {
+    preferences.setPageSize(Number(option.value))
+  }
 }
 
-function onSort(event: Event) {
-  preferences.setDefaultSort((event.target as HTMLSelectElement).value, preferences.descending)
+function onSort(option: Option | null) {
+  if (option) {
+    preferences.setDefaultSort(option.value, preferences.descending)
+  }
 }
 
 const nameClick = computed(() => readFileOpenAction(preferences.nameClick, 'name', { folder: true }))
@@ -222,12 +237,11 @@ function confirmReset() {
   }
 }
 
-.settings__row {
+.settings__selects {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  max-width: 420px;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 480px;
   margin-bottom: 10px;
 }
 
