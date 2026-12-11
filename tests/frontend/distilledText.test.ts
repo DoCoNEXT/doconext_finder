@@ -83,7 +83,7 @@ describe('words for a free-text field', () => {
 describe('a record the question named', () => {
 	const kortewind = { id: 3445132, name: 'Kortewind Bouw B.V.', code: 'CLI00001', typeName: 'Cliënt' }
 
-	it('becomes the scope, with a chip that remembers the scope it replaced', () => {
+	it('becomes the scope, in place of the one there was', () => {
 		const workspace = { level: 'realm' as const, id: 163, label: 'Demo Advocatuur' }
 		const applied = applyDistilled(t, scope({ text: [], entity: kortewind }), { ...base, scope: workspace }, schema([clientName(true)]), true)
 
@@ -93,7 +93,6 @@ describe('a record the question named', () => {
 			label: 'Cliënt: Kortewind Bouw B.V.',
 			kind: 'scope',
 			value: 3445132,
-			restore: workspace,
 		}])
 	})
 

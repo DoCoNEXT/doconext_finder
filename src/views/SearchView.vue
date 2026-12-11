@@ -170,19 +170,12 @@
     </div>
 
     <!--
-      What the question was understood to mean, and a way to disagree with it.
-      Each chip shows only while the query still carries the filter it names, so
-      clearing one here, changing it in the filters above, or starting a new
-      search all take it off the row without anything having to remember to.
+      What was left of the question beside the filters it became: one click to
+      add it, rather than a term that quietly empties the result. The filters
+      themselves are not repeated here; they are on the line beside "Filters",
+      with every other filter, whoever set them.
     -->
-    <div v-if="scopeChips.length || offers.length" class="finder__chips">
-      <NcChip v-for="chip in scopeChips"
-              :key="chip.label"
-              :text="chip.label"
-              :aria-label="t('Remove {filter}', { filter: chip.label })"
-              @close="clearChip(chip)" />
-      <!-- What was left of the question beside the filters: one click to add,
-           rather than a term that quietly empties the result. -->
+    <div v-if="offers.length" class="finder__chips">
       <NcButton v-for="offer in offers"
                 :key="offer.label"
                 class="finder__offer"
@@ -568,28 +561,6 @@ const message = computed(() => {
   }
 })
 
-/**
- * The distilled chips that are still true of the query.
- *
- * Derived rather than stored: the filters they name are ordinary parts of the
- * search, editable in their own controls, and a chip that outlived its filter
- * would be claiming something the search no longer does.
- */
-const scopeChips = computed(() => distiller.chips.value.filter((chip) => {
-  switch (chip.kind) {
-    case 'offer':
-      return false
-    case 'type':
-      return store.query.typePresets.length > 0
-    case 'topic':
-      return store.query.term.trim() !== ''
-    case 'scope':
-      return store.query.scope?.level === 'entity' && store.query.scope.id === chip.value
-    default:
-      return store.query.conditions.some((c) => c.field === chip.field && c.value === chip.value)
-  }
-}))
-
 /** Offers still open: gone once a term is set, by the offer or by hand. */
 const offers = computed(() => (store.query.term.trim() === ''
   ? distiller.chips.value.filter((chip) => chip.kind === 'offer')
@@ -603,24 +574,6 @@ function acceptOffer(offer: ScopeChip) {
   store.query.term = String(offer.value ?? '')
   store.query.searchContent = offer.searchContent === true
   store.run(t, 0)
-}
-
-/**
- * @param chip the chip to take back out of the query
- */
-function clearChip(chip: ScopeChip) {
-  if (chip.kind === 'type') {
-    store.query.typePresets = []
-    store.query.customType = null
-  } else if (chip.kind === 'topic') {
-    store.query.term = ''
-  } else if (chip.kind === 'scope') {
-    store.query.scope = chip.restore ?? null
-  } else {
-    store.query.conditions = store.query.conditions.filter(
-      (c) => !(c.field === chip.field && c.value === chip.value),
-    )
-  }
 }
 
 /** True while part of what is on screen came from the index rather than the filecache. */
