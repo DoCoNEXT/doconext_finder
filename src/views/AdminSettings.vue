@@ -5,16 +5,17 @@
       {{ t('Most files are handed to the Nextcloud desktop client, which opens the synced copy so edits sync back. The formats below go to DoCoNEXT Bridge instead — for files no local application can open as they are, such as Outlook messages, which it converts first.') }}
     </p>
 
-    <NcTextField :model-value="draft"
-                 class="field"
-                 :label="t('Extensions handled by DoCoNEXT Bridge')"
-                 :label-outside="true"
-                 placeholder="eml, msg"
-                 @update:model-value="onInput" />
-
-    <p class="hint">
-      {{ t('Comma-separated. Leave empty to send everything to the desktop client; the Bridge is then not needed at all.') }}
-    </p>
+    <DcnField v-slot="{ id, describedby }"
+              class="field"
+              :label="t('Extensions handled by DoCoNEXT Bridge')"
+              :hint="t('Comma-separated. Leave empty to send everything to the desktop client; the Bridge is then not needed at all.')">
+      <NcTextField :id="id"
+                   :model-value="draft"
+                   :aria-describedby="describedby"
+                   label-outside
+                   placeholder="eml, msg"
+                   @update:model-value="onInput" />
+    </DcnField>
 
     <NcButton variant="primary" :disabled="saving" @click="save">
       {{ saving ? t('Saving…') : t('Save') }}
@@ -88,19 +89,23 @@
       {{ t('A custom category\'s label is shown exactly as typed, in every language — it is not translated the way the built-in categories are.') }}
     </p>
 
-    <NcTextField v-model="customLabel"
-                 class="field"
-                 :label="t('Label')"
-                 :label-outside="true"
-                 :placeholder="t('CAD drawings')" />
-    <NcTextField v-model="customMimetypes"
-                 class="field"
-                 :label="t('Mimetypes')"
-                 :label-outside="true"
-                 placeholder="application/x-dwg, application/dxf" />
-    <p class="hint">
-      {{ t('Comma-separated. Exact mimetypes, or a single trailing wildcard like image/%.') }}
-    </p>
+    <DcnField v-slot="{ id, describedby }" class="field" :label="t('Label')">
+      <NcTextField :id="id"
+                   v-model="customLabel"
+                   :aria-describedby="describedby"
+                   label-outside
+                   :placeholder="t('CAD drawings')" />
+    </DcnField>
+    <DcnField v-slot="{ id, describedby }"
+              class="field"
+              :label="t('Mimetypes')"
+              :hint="t('Comma-separated. Exact mimetypes, or a single trailing wildcard like image/%.')">
+      <NcTextField :id="id"
+                   v-model="customMimetypes"
+                   :aria-describedby="describedby"
+                   label-outside
+                   placeholder="application/x-dwg, application/dxf" />
+    </DcnField>
     <NcButton variant="secondary" :disabled="!canAddCustom" @click="addCustom">
       {{ t('Add category') }}
     </NcButton>
@@ -116,6 +121,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { NcButton, NcNoteCard, NcSettingsSection, NcTextField } from '@nextcloud/vue'
+import { DcnField } from '@doconext/nc-ui'
 import { ArrowDown, ArrowUp, X } from '@lucide/vue'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
@@ -259,7 +265,7 @@ async function saveFilters() {
 
 .field {
   max-width: 30em;
-  margin-bottom: 4px;
+  margin-bottom: 12px;
 }
 
 .filter-table {

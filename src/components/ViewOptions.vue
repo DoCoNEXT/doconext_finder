@@ -130,15 +130,17 @@
         </li>
       </ul>
 
-      <label v-if="addableFields.length" class="columns__add">
-        <span class="muted">{{ t('Add a metadata column:') }}</span>
-        <select value="" @change="onAddColumn">
-          <option value="">{{ t('Choose a field…') }}</option>
-          <option v-for="field in addableFields" :key="field.field" :value="field.field">
-            {{ field.label }}
-          </option>
-        </select>
-      </label>
+      <!-- Picking a field adds it and empties the select again: it is an
+           action, not a value the dialog keeps. -->
+      <NcSelect v-if="addableFields.length"
+                class="columns__add"
+                :model-value="null"
+                :options="addableFields"
+                label="label"
+                :input-label="t('Add a metadata column')"
+                :placeholder="t('Choose a field…')"
+                :clearable="false"
+                @update:model-value="onAddColumn" />
 
       <template #actions>
         <NcButton variant="secondary" @click="resetColumns">
@@ -154,7 +156,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { NcActionButton, NcActionCaption, NcActions, NcButton, NcCheckboxRadioSwitch, NcChip, NcInputField } from '@nextcloud/vue'
+import { NcActionButton, NcActionCaption, NcActions, NcButton, NcCheckboxRadioSwitch, NcChip, NcInputField, NcSelect } from '@nextcloud/vue'
 import { DcnDialog } from '@doconext/nc-ui'
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Columns3, Plus, X } from '@lucide/vue'
 import { useI18n } from '../composables/useI18n'
@@ -238,21 +240,10 @@ function defaultHeaderOf(column: ColumnPref): string {
   return columnLabel(t, column.id, metadataFields.value)
 }
 
-/**
- * Back to the placeholder after choosing, so the control reads as an action.
- * @param event
- * @param apply
- */
-function consume(event: Event, apply: (value: string) => void) {
-  const select = event.target as HTMLSelectElement
-  if (select.value) {
-    apply(select.value)
+function onAddColumn(field: { field: string } | null) {
+  if (field) {
+    preferences.addColumn(field.field)
   }
-  select.value = ''
-}
-
-function onAddColumn(event: Event) {
-  consume(event, (value) => preferences.addColumn(value))
 }
 </script>
 
@@ -297,9 +288,6 @@ function onAddColumn(event: Event) {
   }
 
   &__add {
-    display: flex;
-    align-items: center;
-    gap: 8px;
     margin-top: 12px;
   }
 }
