@@ -7,19 +7,6 @@
  * but this map does not know still shows — under its raw name — rather than
  * disappearing, so a server-side addition degrades to ugly instead of invisible.
  */
-import type { Component } from 'vue'
-import {
-  File,
-  FileArchive,
-  FileChartColumn,
-  FileImage,
-  FileMusic,
-  FilePenLine,
-  FileSpreadsheet,
-  FileText,
-  FileVideoCamera,
-  Folder,
-} from '@lucide/vue'
 import type { Condition } from '../types/Search'
 
 /** How the value box behaves for a field. */
@@ -167,42 +154,4 @@ export function toDateInput(unix: number | string): string {
   const d = new Date(value * 1000)
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-}
-
-/**
- * Mimetype → the icon that stands for it, mirroring how the Files app groups
- * types. Lucide draws no PDF of its own: the densely lined file is the closest
- * to a page you read, which leaves the written-on file for word processors.
- * @param mimetype
- * @param isFolder
- */
-export function iconFor(mimetype: string, isFolder: boolean): Component {
-  if (isFolder) {
-    return Folder
-  }
-  if (mimetype.startsWith('image/')) {
-    return FileImage
-  }
-  if (mimetype.startsWith('video/')) {
-    return FileVideoCamera
-  }
-  if (mimetype.startsWith('audio/')) {
-    return FileMusic
-  }
-  if (mimetype === 'application/pdf') {
-    return FileText
-  }
-  if (/word|opendocument\.text/.test(mimetype)) {
-    return FilePenLine
-  }
-  if (/excel|spreadsheet|csv/.test(mimetype)) {
-    return FileSpreadsheet
-  }
-  if (/powerpoint|presentation/.test(mimetype)) {
-    return FileChartColumn
-  }
-  if (/zip|tar|gzip|compressed|rar/.test(mimetype)) {
-    return FileArchive
-  }
-  return File
 }

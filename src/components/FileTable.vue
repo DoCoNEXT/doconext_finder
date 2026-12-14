@@ -83,7 +83,10 @@
                 :class="cellClass(column.id)"
                 :style="sizeOf(column)">
               <span v-if="column.id === 'name'" class="results__name" :title="row.file.name">
-                <component :is="iconFor(row.file.mimetype, row.file.isFolder)" :size="20" />
+                <DcnFileIcon :mime="row.file.mimetype"
+                             :name="row.file.name"
+                             :folder="row.file.isFolder"
+                             :size="24" />
                 <span>
                   <!--
                     The name opens the file, as the person chose; the rest of
@@ -137,7 +140,6 @@ import { usePreferencesStore } from '../stores/preferencesStore'
 import { useSearchStore } from '../stores/searchStore'
 import { useFileCommands } from '../composables/useFileCommands'
 import { useColumnWidths } from '../composables/useColumnWidths'
-import { iconFor } from '../filters/fields'
 import {
   clampColumnWidth,
   COLUMN_WIDTH,
@@ -149,7 +151,7 @@ import {
 } from '../filters/columns'
 import { buildRows } from '../filters/grouping'
 import { editorFor, openInEditor } from '../services/editor'
-import { fileOpenActionLabel, openFile, readFileOpenAction, type FileOpenAction } from '@doconext/nc-ui'
+import { DcnFileIcon, fileOpenActionLabel, openFile, readFileOpenAction, type FileOpenAction } from '@doconext/nc-ui'
 import FileCommands from './FileCommands.vue'
 import SortHeader from './SortHeader.vue'
 import type { ColumnPref, FileResult, GroupScope } from '../types/Search'

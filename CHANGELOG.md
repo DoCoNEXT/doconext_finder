@@ -6,6 +6,12 @@ numbers are the ones in `appinfo/info.xml`.
 
 ## [Unreleased]
 
+### Changed
+- A result's icon is the one Nextcloud's Files app shows for that kind of
+  file, in its colours, instead of an outline of Finder's own choosing. It
+  stays an icon: Finder shows no thumbnail of the file in the list. A mail
+  (.eml, .msg) shows an envelope, as it does in a record's folder.
+
 ## [0.13.0] - 2026-12-14
 
 ### Added

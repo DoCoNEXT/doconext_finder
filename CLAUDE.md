@@ -69,7 +69,7 @@ and keyboard handling keep working.
 
 - **Read `node_modules/@doconext/nc-ui/README.md` before building UI.** It
   lists the components and their props (`DcnPageTitle`, `DcnCard`, `DcnBadge`,
-  `DcnSegmented`, `DcnStat`, `DcnDialog`, `DcnLoading`, `DcnPrincipalPicker`,
+  `DcnSegmented`, `DcnStat`, `DcnDialog`, `DcnFileIcon`, `DcnLoading`, `DcnPrincipalPicker`,
   `DcnSettingsNavigation`, the navigation rail, `useSidebarResize`) and the
   markup each expects. It ships with the package, so it matches the version
   the app is on.
@@ -106,7 +106,7 @@ and keyboard handling keep working.
 - Theme-safe colors: use `var(--color-primary-element)` / `-element-light` (never raw `var(--color-primary)`) for foreground/borders; `-text`-suffixed vars for text.
 - Read bootstrap data synchronously via `loadState` (`src/constants.ts`) — the PHP handler must call `InitialStateProvider::provide()`.
 - `NcCheckboxRadioSwitch` for toggles; `:deep()` to override styles inside Nc components.
-- UI icons come from **`@lucide/vue`** (`<Star :size="20" />`) — the set the other DoCoNEXT apps draw with — never `@mdi/js`, and never `NcIconSvgWrapper` around a path. A slotted Lucide `<svg>` is neither `.material-design-icon` nor `.icon-vue`, so it misses the icon box `NcActionButton`/`NcActionLink` size by class; `src/styles/action-icons.scss` gives it back (global, because NcActions teleports to `<body>`).
+- UI icons come from **`@lucide/vue`** (`<Star :size="20" />`) — the set the other DoCoNEXT apps draw with — never `@mdi/js`, and never `NcIconSvgWrapper` around a path. The one exception is what kind of file a row is: that is `DcnFileIcon`, which shows the icon Nextcloud's Files app shows for the mime type, so a file looks the same in every app — no Lucide file icon picked by mime type, and no thumbnail. A slotted Lucide `<svg>` is neither `.material-design-icon` nor `.icon-vue`, so it misses the icon box `NcActionButton`/`NcActionLink` size by class; `src/styles/action-icons.scss` gives it back (global, because NcActions teleports to `<body>`).
 
 ## Icons (NC33 + NC34)
 Ship **only** `img/app.svg` (white-filled, `fill="#ffffff"`) + `img/app-dark.svg` (black-filled). Draw both as **filled silhouettes with negative-space detail** — never stroke outlines (they collapse when NC force-fills `currentColor`). Do NOT add an app-id-named `img/<id>.svg` (breaks NC33).
