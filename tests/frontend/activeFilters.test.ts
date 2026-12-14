@@ -30,6 +30,10 @@ describe('activeFilters', () => {
 		expect(filters[0].label).toBe('In Projects')
 	})
 
+	it('leaves out the workspace, which is where the search runs rather than a filter', () => {
+		expect(activeFilters(t, query({ scope: { level: 'realm', id: 1, label: 'Legal' } }))).toEqual([])
+	})
+
 	it('leaves out a condition row that has no value yet, and keeps the others at their row', () => {
 		const filters = activeFilters(t, query({
 			conditions: [

@@ -13,7 +13,8 @@ export function metadataKeyOf(field: string): string {
 
 /**
  * The workspace a scope lies in: the scope itself when it is one, otherwise
- * the one the picker recorded for it. Null for a folder, or no scope at all.
+ * the one recorded with it. Null for no scope, or a folder picked while
+ * searching all workspaces.
  * @param scope the search's scope
  */
 export function realmOfScope(scope: ScopeSelection | null | undefined): number | null {
@@ -24,6 +25,27 @@ export function realmOfScope(scope: ScopeSelection | null | undefined): number |
     return scope.id
   }
   return scope.realmId ?? null
+}
+
+/**
+ * The fields worth offering in a workspace: the ones it has, and the ones no
+ * workspace owns — another app's keys, which Core does not label. A field of
+ * another workspace is noise there: "Number of social housing units" in a
+ * municipality's search matches nothing it holds. All of them without a
+ * workspace.
+ *
+ * For lists to pick a field from only. A field already in use — a column, a
+ * condition, a grouping — is looked up in the full list, so one from another
+ * workspace keeps its name and can still be taken away.
+ * @param fields the server's metadata registry
+ * @param realmId the workspace the search runs in, if any
+ */
+export function offeredIn(fields: MetadataField[], realmId: number | null): MetadataField[] {
+  if (realmId === null) {
+    return fields
+  }
+  return fields.filter((field) => Object.keys(field.labels ?? {}).length === 0
+    || field.labels[realmId] !== undefined)
 }
 
 /**

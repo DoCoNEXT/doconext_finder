@@ -13,6 +13,7 @@
  * do not answer what they asked. Every function here reports what it could not
  * apply so the interface can say so.
  */
+import { realmOfScope } from './metadata'
 import { fileTypePresets } from './presets'
 import type { Translate } from './presets'
 import type { DistilledFileScope } from '../types/Ai'
@@ -110,7 +111,16 @@ function applyEntity(scope: DistilledFileScope, state: SearchState, chips: Scope
 
   // With what is under it: the question names a client, and a client's
   // documents are mostly in its matters. The switch beside the scope says so.
-  state.scope = { level: 'entity', id: entity.id, label: entity.name, includeChildren: true }
+  // In the workspace the question was asked in: Core looked the record up
+  // there, and the picker in front of the box should not change under it.
+  const realmId = realmOfScope(state.scope)
+  state.scope = {
+    level: 'entity',
+    id: entity.id,
+    label: entity.name,
+    includeChildren: true,
+    ...(realmId !== null ? { realmId } : {}),
+  }
   chips.push({
     label: `${entity.typeName}: ${entity.name}`,
     kind: 'scope',

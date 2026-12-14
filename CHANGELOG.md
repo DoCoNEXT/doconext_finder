@@ -25,6 +25,20 @@ numbers are the ones in `appinfo/info.xml`.
   older one there is no switch.
 
 ### Changed
+- The workspace is chosen in front of the search box, "Search in", instead of
+  among the filters, and this browser remembers it for the next visit and the
+  next new search. It decides what a question can mean: Smart Search reads the
+  fields of that workspace and finds a named client there, where without one
+  it read your default workspace and "all documents of client Kortewind"
+  found nothing. Narrowing to an entity or a folder keeps the workspace;
+  "Clear filters" and "New search" leave it as it is. With one workspace
+  there is nothing to choose and nothing is shown. A workspace on its own is
+  no longer a search: "everything in this workspace" was too much to list.
+- With a workspace chosen, adding a column, a condition or a grouping level
+  offers that workspace's fields only, and the fields no workspace owns. The
+  list used to hold every field of every workspace — "Number of social
+  housing units" in a municipality's search. A field already in use from
+  another workspace stays, with its name, until you take it away.
 - A click on a result's name opens it, and so does a double-click on its
   row; a click beside the name still selects it. What each of the two does
   is your choice in your personal settings: open it here, in Files in a new

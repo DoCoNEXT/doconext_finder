@@ -128,8 +128,12 @@ export interface ScopeSelection {
   id: number
   label: string
   /**
-   * The workspace the scope lies in, where the picker knew it. Only for naming
-   * metadata fields the way that workspace does; the server is never told.
+   * The workspace the search runs in, for a scope narrower than one — the
+   * picker in front of the box (see filters/workspace.ts). It names the
+   * metadata fields the way that workspace does and tells Smart Search where
+   * to look; it narrows nothing, and the server is never told. A folder
+   * carries it too: a folder belongs to no workspace, but the search that
+   * looks in it still runs in one.
    */
   realmId?: number
   /**

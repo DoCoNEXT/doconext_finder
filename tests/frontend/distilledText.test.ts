@@ -79,15 +79,15 @@ describe('words for a free-text field', () => {
 
 // "Client Kortewind" can also turn out to be a record the asker may see. The
 // search is then scoped to it — Core's scope takes the matters under it along —
-// and the chip that says so puts the previous scope back when it is removed.
+// inside the workspace the question was asked in, which stays where it was.
 describe('a record the question named', () => {
 	const kortewind = { id: 3445132, name: 'Kortewind Bouw B.V.', code: 'CLI00001', typeName: 'Cliënt' }
 
-	it('becomes the scope, in place of the one there was', () => {
+	it('becomes the scope, in the workspace there was', () => {
 		const workspace = { level: 'realm' as const, id: 163, label: 'Demo Advocatuur' }
 		const applied = applyDistilled(t, scope({ text: [], entity: kortewind }), { ...base, scope: workspace }, schema([clientName(true)]), true)
 
-		expect(applied.state.scope).toEqual({ level: 'entity', id: 3445132, label: 'Kortewind Bouw B.V.', includeChildren: true })
+		expect(applied.state.scope).toEqual({ level: 'entity', id: 3445132, label: 'Kortewind Bouw B.V.', includeChildren: true, realmId: 163 })
 		expect(applied.state.conditions).toEqual([])
 		expect(applied.chips).toEqual([{
 			label: 'Cliënt: Kortewind Bouw B.V.',

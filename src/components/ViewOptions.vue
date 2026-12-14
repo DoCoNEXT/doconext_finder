@@ -201,20 +201,26 @@ const BUILTIN_LEVELS = ['folder', 'type', 'mimetype', 'modified', 'createdBy', '
 
 const metadataFields = computed(() => search.metadata)
 
+/**
+ * The fields to add from: on the search page only the workspace's own (see
+ * offeredIn). Favourites run in no workspace, so they offer every field.
+ */
+const offeredFields = computed(() => (props.scope === 'search' ? search.offeredMetadata : search.metadata))
+
 const atMaxLevels = computed(() => levels.value.length >= MAX_GROUPING_LEVELS)
 
 const addableBuiltins = computed(() =>
   (atMaxLevels.value ? [] : BUILTIN_LEVELS.filter((l) => !levels.value.includes(l))))
 
 const addableMetadata = computed(() =>
-  (atMaxLevels.value ? [] : metadataFields.value.filter((f) => !levels.value.includes(f.field))))
+  (atMaxLevels.value ? [] : offeredFields.value.filter((f) => !levels.value.includes(f.field))))
 
 const addableLevels = computed(() => [...addableBuiltins.value, ...addableMetadata.value])
 
 /** Only fields the grid does not already carry, so the list shrinks as you add. */
 const addableFields = computed(() => {
   const present = new Set(preferences.columns.map((c) => c.id))
-  return metadataFields.value.filter((f) => !present.has(f.field))
+  return offeredFields.value.filter((f) => !present.has(f.field))
 })
 
 /**

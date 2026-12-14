@@ -1,18 +1,5 @@
 <template>
   <div v-if="available" class="scope">
-    <!-- A choice of one is no choice: with a single workspace every type below
-         already belongs to it. Still shown when a restored search is scoped to
-         a workspace, since a scope nobody can see is one nobody can clear. -->
-    <NcSelect v-if="realms.length > 1 || store.query.scope?.level === 'realm'"
-              v-model="realm"
-              class="scope__select"
-              :class="{ 'finder-filter--set': realm !== null }"
-              label="name"
-              :options="realms"
-              :disabled="disabled"
-              :input-label="t('Workspace')"
-              :placeholder="placeholder" />
-
     <NcSelect v-model="type"
               class="scope__select"
               :class="{ 'finder-filter--set': type !== null }"
@@ -54,12 +41,15 @@
 
 <script setup lang="ts">
 /**
- * Narrows a search to part of DoCoNEXT Core: a workspace, one of its entity
- * types, or a single entity.
+ * Narrows a search to part of DoCoNEXT Core: one of its entity types, or a
+ * single entity, inside the workspace picked in front of the search box.
  *
- * The three are strictly nested, so what the store keeps is the *deepest* one
- * chosen: picking an entity makes its type redundant, not additional. The fields
- * above it stay filled in as context but no longer decide anything.
+ * The levels are strictly nested, so what the store keeps is the *deepest* one
+ * chosen: picking an entity makes its type redundant, not additional. The type
+ * field stays filled in as context but no longer decides anything. The
+ * workspace is not chosen here: it is where the search runs rather than a
+ * filter, so it rides along in the scope as its `realmId` (see
+ * filters/workspace.ts).
  *
  * The whole row goes quiet while a folder scope is set. A folder is a place and
  * an entity is a thing that has a place; offering both at once would raise a
@@ -71,7 +61,8 @@ import { HAS_ENTITY_SCOPE } from '../constants'
 import { useI18n } from '../composables/useI18n'
 import { useSearchStore } from '../stores/searchStore'
 import { SearchApi } from '../services/SearchApi'
-import type { ScopeEntity, ScopeEntityType, ScopeRealm } from '../types/Search'
+import { workspaceScope } from '../filters/workspace'
+import type { ScopeEntity, ScopeEntityType } from '../types/Search'
 
 /** An entity suggestion with its display line precomputed. */
 interface EntityOption extends ScopeEntity {
@@ -83,10 +74,6 @@ const store = useSearchStore()
 
 const available = HAS_ENTITY_SCOPE
 
-const realms = ref<ScopeRealm[]>([])
-const types = ref<ScopeEntityType[]>([])
-
-const realm = ref<ScopeRealm | null>(null)
 const type = ref<ScopeEntityType | null>(null)
 const entity = ref<EntityOption | null>(null)
 
@@ -118,16 +105,7 @@ onMounted(async () => {
   if (!available) {
     return
   }
-  try {
-    const vocabulary = await SearchApi.scope()
-    realms.value = vocabulary.realms ?? []
-    types.value = vocabulary.entityTypes ?? []
-  } catch {
-    // An unreachable vocabulary is not a broken page: the fields offer nothing,
-    // and the search runs unscoped as it always did.
-    realms.value = []
-    types.value = []
-  }
+  await store.loadVocabulary()
   adopt()
 })
 
@@ -139,25 +117,16 @@ onMounted(async () => {
  */
 const entityLabel = computed(() => type.value?.singularName || t('Entity'))
 
-/** Types are filtered in the browser: both lists are short and arrive together. */
-const typeOptions = computed(() => (realm.value
-  ? types.value.filter((candidate) => candidate.realmId === realm.value?.id)
-  : types.value))
+/**
+ * The types of the workspace the search runs in, or of every workspace when it
+ * runs in all of them. Filtered in the browser: the list is short and arrives
+ * with the workspaces.
+ */
+const typeOptions = computed(() => (store.workspaceId !== null
+  ? store.entityTypes.filter((candidate) => candidate.realmId === store.workspaceId)
+  : store.entityTypes))
 
-// Narrowing a level invalidates everything below it — an entity from another
-// workspace is not a narrower version of the new one, it is a contradiction.
-watch(realm, () => {
-  if (syncing) {
-    return
-  }
-  if (realm.value && type.value && type.value.realmId !== realm.value.id) {
-    type.value = null
-  }
-  entity.value = null
-  forgetEntities()
-  publish()
-}, { flush: 'sync' })
-
+// Narrowing a level invalidates everything below it.
 watch(type, () => {
   if (syncing) {
     return
@@ -224,10 +193,11 @@ watch(() => store.query.scope, (next) => {
 /**
  * The deepest level the user has actually chosen, with the workspace it lies
  * in where that is known — which names the metadata fields the way that
- * workspace does.
+ * workspace does. Nothing chosen leaves the workspace alone.
  */
 function currentSelection() {
-  const realmId = realm.value?.id ?? (type.value?.realmId || undefined)
+  const workspace = store.workspaceId
+  const realmId = workspace ?? (type.value?.realmId || undefined)
   if (entity.value) {
     return {
       level: 'entity' as const,
@@ -240,8 +210,9 @@ function currentSelection() {
   if (type.value) {
     return { level: 'entityType' as const, id: type.value.id, label: type.value.name, realmId }
   }
-  if (realm.value) {
-    return { level: 'realm' as const, id: realm.value.id, label: realm.value.name }
+  if (workspace !== null) {
+    return workspaceScope(store.realms.find((candidate) => candidate.id === workspace)
+      ?? { id: workspace, name: store.query.scope?.level === 'realm' ? store.query.scope.label : '' })
   }
   return null
 }
@@ -251,10 +222,10 @@ function currentSelection() {
  * this row must never overwrite.
  */
 function publish() {
-  const selection = currentSelection()
-  if (selection === null && disabled.value) {
+  if (disabled.value && type.value === null && entity.value === null) {
     return
   }
+  const selection = currentSelection()
   store.query.scope = selection
 }
 
@@ -270,18 +241,13 @@ function adopt() {
   syncing = true
   const scope = store.query.scope
 
-  realm.value = null
   type.value = null
   entity.value = null
   forgetEntities()
 
-  if (scope?.level === 'realm') {
-    realm.value = realms.value.find((candidate) => candidate.id === scope.id)
-      ?? { id: scope.id, name: scope.label }
-  } else if (scope?.level === 'entityType') {
-    const known = types.value.find((candidate) => candidate.id === scope.id)
+  if (scope?.level === 'entityType') {
+    const known = store.entityTypes.find((candidate) => candidate.id === scope.id)
     type.value = known ?? { id: scope.id, name: scope.label, singularName: scope.label, realmId: 0 }
-    realm.value = realms.value.find((candidate) => candidate.id === known?.realmId) ?? null
   } else if (scope?.level === 'entity') {
     // Only an explicit yes: a scope saved before the choice existed searched
     // the entity's own folder, and must go on doing so.

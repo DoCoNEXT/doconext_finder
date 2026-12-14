@@ -13,10 +13,12 @@ import { useHistoryStore } from './historyStore'
 import { usePreferencesStore } from './preferencesStore'
 import { anyTime, canonicalModifiedPreset, mimetypesOf, modifiedPresets, modifiedRange, selectedTypes } from '../filters/presets'
 import type { Translate } from '../filters/presets'
-import { labelledFor, realmOfScope } from '../filters/metadata'
+import { labelledFor, offeredIn, realmOfScope } from '../filters/metadata'
 import { isUsable } from '../filters/fields'
 import { sortStartsDescending } from '../filters/columns'
-import type { Condition, FieldsResponse, FileResult, MetadataField, SearchState, StoredSearch } from '../types/Search'
+import { bareWorkspace, rememberedWorkspace, rememberWorkspace, withWorkspace, workspaceOf, workspaceScope } from '../filters/workspace'
+import { HAS_ENTITY_SCOPE } from '../constants'
+import type { Condition, FieldsResponse, FileResult, MetadataField, ScopeEntityType, ScopeRealm, ScopeSelection, SearchState, StoredSearch } from '../types/Search'
 
 /**
  * How many rows "Load all" will fetch before stopping. A row cap rather than a
@@ -57,8 +59,25 @@ export function emptyState(): SearchState {
   }
 }
 
+/**
+ * Where a new search starts: in the workspace this browser picked last. Only
+ * where there are workspaces at all.
+ */
+function startingScope(): ScopeSelection | null {
+  return HAS_ENTITY_SCOPE ? workspaceScope(rememberedWorkspace()) : null
+}
+
+/** The vocabulary is asked once per page; every picker shares the answer. */
+let vocabularyRequest: Promise<void> | null = null
+
 interface State {
   query: SearchState
+  /** The workspaces the user may search, from Core; empty without it. */
+  realms: ScopeRealm[]
+  /** Their entity types, each with the workspace it belongs to. */
+  entityTypes: ScopeEntityType[]
+  /** Whether the vocabulary has been answered, so pickers can adopt a scope. */
+  vocabularyLoaded: boolean
   /**
    * Unix seconds: show only what was written or uploaded after this. Set when
    * a scheduled search is opened with something new in it, so the page shows
@@ -88,7 +107,10 @@ interface State {
 
 export const useSearchStore = defineStore('search', {
   state: (): State => ({
-    query: emptyState(),
+    query: { ...emptyState(), scope: startingScope() },
+    realms: [],
+    entityTypes: [],
+    vocabularyLoaded: false,
     since: null,
     highlight: '',
     schema: null,
@@ -111,6 +133,16 @@ export const useSearchStore = defineStore('search', {
       return labelledFor(state.schema?.metadata ?? [], realmOfScope(state.query.scope))
     },
 
+    /** The fields to pick a column, condition or grouping from; see {@link offeredIn}. */
+    offeredMetadata(): MetadataField[] {
+      return offeredIn(this.metadata, this.workspaceId)
+    },
+
+    /** The workspace the search runs in, or null for all of them. */
+    workspaceId(state): number | null {
+      return workspaceOf(state.query.scope)
+    },
+
     /** The user's setting, so it applies to paging and to Load all alike. */
     pageSize: (): number => usePreferencesStore().pageSize,
 
@@ -123,8 +155,10 @@ export const useSearchStore = defineStore('search', {
         || state.query.conditions.length > 0
         || state.query.typePresets.length > 0
         || state.query.modifiedPreset !== 'any'
-        // "Everything in this dossier" is a search worth running on its own.
-        || state.query.scope !== null
+        // "Everything in this dossier" is a search worth running on its own;
+        // "everything in this workspace" is not. The workspace is where a
+        // search runs rather than what it asks, and every page starts in one.
+        || (state.query.scope !== null && state.query.scope.level !== 'realm')
     },
   },
 
@@ -140,10 +174,67 @@ export const useSearchStore = defineStore('search', {
       }
     },
 
-    /** A fresh search starts from the user's default sort. */
+    /**
+     * The workspaces and entity types, once per page. Unreachable is not
+     * broken: the pickers offer nothing and the search runs unscoped.
+     */
+    loadVocabulary(): Promise<void> {
+      if (!HAS_ENTITY_SCOPE) {
+        this.vocabularyLoaded = true
+        return Promise.resolve()
+      }
+      vocabularyRequest ??= SearchApi.scope()
+        .then((vocabulary) => {
+          this.realms = vocabulary.realms ?? []
+          this.entityTypes = vocabulary.entityTypes ?? []
+        })
+        .catch(() => {
+          this.realms = []
+          this.entityTypes = []
+        })
+        .finally(() => {
+          // A remembered workspace that is no longer offered — taken away, or
+          // remembered from another account — is not where a page should
+          // start searching.
+          const scope = this.query.scope
+          if (scope?.level === 'realm' && !this.realms.some((realm) => realm.id === scope.id)
+            && scope.id === rememberedWorkspace()?.id) {
+            rememberWorkspace(null)
+            this.query.scope = null
+          }
+          this.vocabularyLoaded = true
+        })
+      return vocabularyRequest
+    },
+
+    /**
+     * The workspace picked in front of the box. Remembered for this browser, so
+     * the next visit and the next new search start there.
+     * @param realm the workspace, or null for all of them
+     */
+    setWorkspace(realm: ScopeRealm | null) {
+      this.query.scope = withWorkspace(this.query.scope, realm)
+      rememberWorkspace(realm)
+    },
+
+    /** Takes the scope filter off; the workspace is not a filter, so it stays. */
+    clearScope() {
+      this.query.scope = bareWorkspace(this.query.scope, this.realms)
+    },
+
+    /**
+     * A fresh search starts from the user's default sort, in the workspace the
+     * last one ran in: "New search" clears the question, not where it is asked.
+     */
     reset() {
       const preferences = usePreferencesStore()
-      this.query = { ...emptyState(), sort: preferences.sort, descending: preferences.descending, searchContent: preferences.searchContent }
+      this.query = {
+        ...emptyState(),
+        sort: preferences.sort,
+        descending: preferences.descending,
+        searchContent: preferences.searchContent,
+        scope: bareWorkspace(this.query.scope, this.realms),
+      }
       this.since = null
       this.highlight = ''
       this.results = []

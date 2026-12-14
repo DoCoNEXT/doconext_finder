@@ -1,9 +1,11 @@
 <template>
   <div class="finder">
-    <!-- The box first, on a line of its own with the two buttons that act on
-         it; the filters that narrow it sit underneath. Type and Modified used
-         to share the line and pushed the box down to a third of the width. -->
+    <!-- The box first, on a line of its own with the workspace it is asked in
+         and the buttons that act on it; the filters that narrow it sit
+         underneath. Type and Modified used to share the line and pushed the
+         box down to a third of the width. -->
     <div class="finder__bar">
+      <WorkspacePicker />
       <SearchBox v-model="searchTerm"
                  class="finder__term"
                  :placeholder="termPlaceholder"
@@ -156,6 +158,7 @@
                       :key="index"
                       :condition="condition"
                       :schema="conditionSchema"
+                      :realm-id="store.workspaceId"
                       @update:condition="store.query.conditions.splice(index, 1, $event)"
                       @remove="store.query.conditions.splice(index, 1)" />
 
@@ -311,6 +314,7 @@ import ScopeSelector from '../components/ScopeSelector.vue'
 import FileTable from '../components/FileTable.vue'
 import SearchBox from '../components/SearchBox.vue'
 import ViewOptions from '../components/ViewOptions.vue'
+import WorkspacePicker from '../components/WorkspacePicker.vue'
 import { usePreferencesStore } from '../stores/preferencesStore'
 import DetailsPanelToggle from '../components/DetailsPanelToggle.vue'
 import type { ActiveFilter } from '../filters/describe'
@@ -406,7 +410,9 @@ async function askAi() {
     return
   }
 
-  const realmId = store.query.scope?.level === 'realm' ? store.query.scope.id : null
+  // The workspace in front of the box, also once the scope has narrowed
+  // inside it — a named record is looked up there, and nowhere else.
+  const realmId = store.workspaceId
   const understood = await distiller.distil(t, question, store.query, store.schema, realmId)
 
   if (understood) {
@@ -509,7 +515,7 @@ function orBefore(index: number): boolean {
 function clearFilter(filter: ActiveFilter) {
   switch (filter.kind) {
     case 'scope':
-      store.query.scope = null
+      store.clearScope()
       break
     case 'type':
       store.query.typePresets = store.query.typePresets.filter((id) => id !== filter.id)
@@ -528,9 +534,9 @@ function clearFilter(filter: ActiveFilter) {
   }
 }
 
-/** Every filter at once; the term, and whether it looks inside files, stay. */
+/** Every filter at once; the term, whether it looks inside files, and the workspace stay. */
 function clearFilters() {
-  store.query.scope = null
+  store.clearScope()
   store.query.typePresets = []
   store.query.customType = null
   store.query.modifiedPreset = 'any'
