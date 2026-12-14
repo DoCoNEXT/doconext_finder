@@ -17,23 +17,49 @@
                  @understand="askAi" />
 
       <!--
+        Icons only unless the user asked for words (personal settings): with
+        the workspace in front, three labelled buttons left the box a third of
+        the line. Each keeps its name as its accessible name and its tooltip,
+        so without the words it is still a button with a name.
+
         While a search runs, its button stops it: a search inside many files
         can take a while, and waiting it out was the only way back.
       -->
-      <NcButton v-if="store.loading" variant="secondary" @click="store.stop()">
+      <NcButton v-if="store.loading"
+                variant="secondary"
+                :aria-label="t('Stop')"
+                :title="t('Stop')"
+                @click="store.stop()">
         <template #icon>
           <Square :size="20" />
         </template>
-        {{ t('Stop') }}
+        <template v-if="buttonText">
+          {{ t('Stop') }}
+        </template>
       </NcButton>
-      <NcButton v-else variant="primary" @click="search">
-        {{ t('Search') }}
+      <NcButton v-else
+                variant="primary"
+                :aria-label="t('Search')"
+                :title="t('Search')"
+                @click="search">
+        <template #icon>
+          <Search :size="20" />
+        </template>
+        <template v-if="buttonText">
+          {{ t('Search') }}
+        </template>
       </NcButton>
-      <NcButton variant="secondary" :disabled="!store.hasCriteria" @click="save">
+      <NcButton variant="secondary"
+                :disabled="!store.hasCriteria"
+                :aria-label="t('Save')"
+                :title="t('Save this search')"
+                @click="save">
         <template #icon>
           <Save :size="20" />
         </template>
-        {{ t('Save') }}
+        <template v-if="buttonText">
+          {{ t('Save') }}
+        </template>
       </NcButton>
       <!--
         Clearing by hand meant emptying the box, putting both presets back on
@@ -48,7 +74,9 @@
         <template #icon>
           <X :size="20" />
         </template>
-        {{ t('New search') }}
+        <template v-if="buttonText">
+          {{ t('New search') }}
+        </template>
       </NcButton>
       <DetailsPanelToggle />
     </div>
@@ -335,6 +363,9 @@ const hasList = computed(() => store.loading
   || (store.searched && store.error !== 'scope-unavailable'))
 
 const preferences = usePreferencesStore()
+
+/** Whether the buttons beside the box say their name; see the personal settings. */
+const buttonText = computed(() => preferences.buttonText)
 
 // A new page starts with contents searched or not as the user chose in the
 // settings, once those have arrived — and only while nothing was searched or

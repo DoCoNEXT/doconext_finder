@@ -70,6 +70,18 @@
       </template>
     </section>
 
+    <section class="settings__section">
+      <h4>{{ t('Appearance') }}</h4>
+      <NcCheckboxRadioSwitch :model-value="preferences.buttonText"
+                             type="switch"
+                             @update:model-value="preferences.setButtonText($event)">
+        {{ t('Show text on the buttons beside the search box') }}
+      </NcCheckboxRadioSwitch>
+      <p class="muted settings__hint">
+        {{ t('When this is off, Search, Save and New search show only their icon, and the search box gets the room. Point at a button to see its name.') }}
+      </p>
+    </section>
+
     <!--
       Only where there is a preview to mark: without the Files Preview app a
       file is shown as a thumbnail, and a thumbnail has no words in it.

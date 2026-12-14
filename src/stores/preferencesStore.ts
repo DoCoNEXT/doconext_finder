@@ -46,6 +46,8 @@ interface State {
   sidebarPinned: boolean
   /** Whether a new search also looks inside files; see `Preferences.searchContent`. */
   searchContent: boolean
+  /** Whether the buttons beside the search box say their name; see `Preferences.buttonText`. */
+  buttonText: boolean
   /** Colour for the marked search terms in a preview; '' for the default. */
   highlightColor: string
   loaded: boolean
@@ -69,6 +71,7 @@ export const usePreferencesStore = defineStore('preferences', {
     doubleClick: '',
     sidebarPinned: false,
     searchContent: false,
+    buttonText: false,
     highlightColor: '',
     loaded: false,
     revision: 0,
@@ -112,6 +115,7 @@ export const usePreferencesStore = defineStore('preferences', {
       this.doubleClick = preferences.doubleClick
       this.sidebarPinned = preferences.sidebarPinned
       this.searchContent = preferences.searchContent ?? false
+      this.buttonText = preferences.buttonText ?? false
       this.highlightColor = preferences.highlightColor ?? ''
       this.loaded = true
       this.stored = detached(preferences)
@@ -131,6 +135,7 @@ export const usePreferencesStore = defineStore('preferences', {
           doubleClick: this.doubleClick,
           sidebarPinned: this.sidebarPinned,
           searchContent: this.searchContent,
+          buttonText: this.buttonText,
           highlightColor: this.highlightColor,
         })
         // Adopt only while this is still the newest save in flight; a later edit
@@ -309,6 +314,16 @@ export const usePreferencesStore = defineStore('preferences', {
     },
 
     /**
+     * Whether the buttons beside the search box show their name as well as
+     * their icon. Icons only by default: the box needs the room.
+     * @param on whether they say their name
+     */
+    setButtonText(on: boolean) {
+      this.buttonText = on
+      this.save()
+    },
+
+    /**
      * The colour the search terms are marked in inside a preview.
      * @param colour `#rrggbb`, or '' to go back to the preview's own default
      */
@@ -327,6 +342,7 @@ export const usePreferencesStore = defineStore('preferences', {
       this.nameClick = ''
       this.doubleClick = ''
       this.sidebarPinned = false
+      this.buttonText = false
       // An empty column list makes the server rebuild the defaults and hand
       // them back, so the defaults live in one place.
       await this.save()

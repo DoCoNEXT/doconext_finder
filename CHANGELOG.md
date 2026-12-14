@@ -34,6 +34,11 @@ numbers are the ones in `appinfo/info.xml`.
   "Clear filters" and "New search" leave it as it is. With one workspace
   there is nothing to choose and nothing is shown. A workspace on its own is
   no longer a search: "everything in this workspace" was too much to list.
+- Search, Save and New search beside the search box show their icon only,
+  with their name as a tooltip, so the box keeps its room beside "Search
+  in". The personal settings have a switch, "Show text on the buttons beside
+  the search box", for whoever prefers the words. The magnifier inside the
+  box is gone: the Search button carries it.
 - With a workspace chosen, adding a column, a condition or a grouping level
   offers that workspace's fields only, and the fields no workspace owns. The
   list used to hold every field of every workspace — "Number of social

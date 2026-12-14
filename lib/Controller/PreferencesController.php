@@ -63,6 +63,7 @@ class PreferencesController extends ApiController
         bool $sidebarPinned = false,
         string $highlightColor = '',
         bool $searchContent = false,
+        bool $buttonText = false,
     ): DataResponse {
         $uid = $this->userSession->getUser()?->getUID();
 
@@ -80,6 +81,7 @@ class PreferencesController extends ApiController
                 'sidebarPinned'     => $sidebarPinned,
                 'highlightColor'    => $highlightColor,
                 'searchContent'     => $searchContent,
+                'buttonText'        => $buttonText,
             ]));
     }
 }

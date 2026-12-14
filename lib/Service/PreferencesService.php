@@ -130,6 +130,9 @@ class PreferencesService
             'sidebarPinned' => (bool)($raw['sidebarPinned'] ?? false),
             // Whether a new search starts with "search file contents too" on.
             'searchContent' => (bool)($raw['searchContent'] ?? false),
+            // Whether the buttons beside the search box say their name, or
+            // show their icon only (the default, which leaves the box room).
+            'buttonText'    => (bool)($raw['buttonText'] ?? false),
             'highlightColor' => $this->sanitiseColour($raw['highlightColor'] ?? ''),
         ];
     }

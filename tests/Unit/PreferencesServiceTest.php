@@ -60,6 +60,17 @@ class PreferencesServiceTest extends TestCase
     }
 
     /**
+     * Do:     read the button style of someone who never chose, and of someone who did.
+     * Expect: icons only when never chosen; text when they asked for it.
+     * Why:    the icons leave the search box the room beside the workspace picker.
+     */
+    public function testButtonTextIsTheUsersChoice(): void
+    {
+        $this->assertFalse($this->serviceReading([])->get('alice')['buttonText']);
+        $this->assertTrue($this->serviceReading(['buttonText' => true])->get('alice')['buttonText']);
+    }
+
+    /**
      * Do:     read the click choices of someone who never chose, and of someone who did.
      * Expect: '' (the package's default) when never chosen; a choice the package offers is kept.
      * Why:    the default lives in @doconext/nc-ui, so Core and Finder start alike.

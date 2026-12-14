@@ -428,6 +428,8 @@ export interface Preferences {
    */
   /** Whether a new search starts with file contents switched on. */
   searchContent?: boolean
+  /** Whether the buttons beside the search box show their name; icons only when not. */
+  buttonText?: boolean
   sidebarPinned: boolean
   /**
    * The colour the searched-for words are marked in inside a preview, as
