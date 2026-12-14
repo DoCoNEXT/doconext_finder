@@ -107,7 +107,8 @@
       filters are open, where the values themselves are marked.
     -->
     <div class="finder__toggle">
-      <NcButton variant="tertiary"
+      <NcButton class="finder__toggle-button"
+                variant="tertiary"
                 :aria-expanded="filtersOpen"
                 aria-controls="finder-filters"
                 @click="filtersOpen = !filtersOpen">
@@ -744,7 +745,10 @@ async function save() {
     min-width: 0;
     margin-bottom: 8px;
 
-    :deep(.button-vue) {
+    // The Filters button by its own class: .button-vue would also reach the
+    // close button in each chip and Clear filters beside them, and pull those
+    // 10px back over their text.
+    .finder__toggle-button {
       flex: 0 0 auto;
       // The chevron in line with the switch above and the picker's border,
       // not inset by the button's padding and the room around its icon.
