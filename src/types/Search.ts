@@ -391,6 +391,17 @@ export interface ColumnPref {
 /** The result lists that keep their own view options. */
 export type GroupScope = 'search' | 'favorites'
 
+/**
+ * The search page's columns and grouping in one workspace. Made when the user
+ * first changes them there, from a copy of the general ones; until then that
+ * workspace follows the general layout.
+ */
+export interface WorkspaceLayout {
+  realmId: number
+  columns: ColumnPref[]
+  grouping: string[]
+}
+
 /** Admin-configured "Type" filter entry — see GET config.fileTypeFilters. */
 export interface BuiltinFileTypeFilterEntry {
   type: 'builtin'
@@ -430,6 +441,8 @@ export interface Preferences {
   searchContent?: boolean
   /** Whether the buttons beside the search box show their name; icons only when not. */
   buttonText?: boolean
+  /** The search page's layout per workspace, where it differs; see WorkspaceLayout. */
+  workspaceLayouts?: WorkspaceLayout[]
   sidebarPinned: boolean
   /**
    * The colour the searched-for words are marked in inside a preview, as

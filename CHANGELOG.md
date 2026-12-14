@@ -34,6 +34,15 @@ numbers are the ones in `appinfo/info.xml`.
   "Clear filters" and "New search" leave it as it is. With one workspace
   there is nothing to choose and nothing is shown. A workspace on its own is
   no longer a search: "everything in this workspace" was too much to list.
+- Each workspace keeps its own columns and grouping on the search page: a
+  case number column added in a municipality's workspace no longer shows up
+  in the law firm's. A workspace starts from a copy of your general layout,
+  made the first time you change something there, so nothing you arranged
+  is lost. "All workspaces" and Favorites keep the general layout; column
+  widths stay per browser, as before. "Reset to defaults" in the Columns
+  dialog now resets that list's columns and grouping only — in a workspace,
+  only that workspace's — instead of every Finder setting; the personal
+  settings still reset everything.
 - Search, Save and New search beside the search box show their icon only,
   with their name as a tooltip, so the box keeps its room beside "Search
   in". The personal settings have a switch, "Show text on the buttons beside

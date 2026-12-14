@@ -87,31 +87,31 @@
       </p>
 
       <ul class="columns">
-        <li v-for="(column, index) in preferences.columns" :key="column.id" class="columns__row">
+        <li v-for="(column, index) in columns" :key="column.id" class="columns__row">
           <NcCheckboxRadioSwitch :model-value="column.visible"
                                  :disabled="column.id === 'name'"
-                                 @update:model-value="preferences.toggle(column.id)" />
+                                 @update:model-value="preferences.toggle(scope, column.id)" />
 
           <NcInputField :model-value="column.label"
                         class="columns__label"
                         :label="defaultHeaderOf(column)"
                         :placeholder="defaultHeaderOf(column)"
-                        @update:model-value="preferences.rename(column.id, String($event))" />
+                        @update:model-value="preferences.rename(scope, column.id, String($event))" />
 
           <!-- Name is pinned first in the grid, so it does not move and
                nothing moves above it. -->
           <NcButton variant="tertiary"
                     :disabled="column.id === 'name' || index <= 1"
                     :aria-label="t('Move up')"
-                    @click="preferences.move(column.id, -1)">
+                    @click="preferences.move(scope, column.id, -1)">
             <template #icon>
               <ArrowUp :size="20" />
             </template>
           </NcButton>
           <NcButton variant="tertiary"
-                    :disabled="column.id === 'name' || index === preferences.columns.length - 1"
+                    :disabled="column.id === 'name' || index === columns.length - 1"
                     :aria-label="t('Move down')"
-                    @click="preferences.move(column.id, 1)">
+                    @click="preferences.move(scope, column.id, 1)">
             <template #icon>
               <ArrowDown :size="20" />
             </template>
@@ -121,7 +121,7 @@
           <NcButton v-if="isMetadataField(column.id)"
                     variant="tertiary"
                     :aria-label="t('Remove column')"
-                    @click="preferences.remove(column.id)">
+                    @click="preferences.remove(scope, column.id)">
             <template #icon>
               <X :size="20" />
             </template>
@@ -172,15 +172,6 @@ const { t } = useI18n()
 const preferences = usePreferencesStore()
 const { clearWidths } = useColumnWidths()
 
-/**
- * Back to the default columns, at the widths they size themselves to. The
- * widths are kept in this browser rather than with the rest, so they are
- * cleared here too or a reset would leave them standing.
- */
-function resetColumns() {
-  clearWidths()
-  preferences.reset()
-}
 const search = useSearchStore()
 
 const props = defineProps<{
@@ -192,8 +183,25 @@ const props = defineProps<{
 
 const scope = computed(() => props.scope)
 
+/**
+ * Back to the default columns and no grouping, at the widths they size
+ * themselves to — for this list only, and on the search page for the
+ * workspace picked only. It used to put back every Finder setting, down to
+ * the results per page, which is not what a button in the columns dialog
+ * says; the personal settings still have that. The widths are kept in this
+ * browser rather than with the rest, so they are cleared here too or a reset
+ * would leave them standing.
+ */
+function resetColumns() {
+  clearWidths()
+  preferences.resetLayout(props.scope)
+}
+
 /** The grouping levels of this list only — the other page keeps its own. */
 const levels = computed(() => preferences.groupingFor(props.scope))
+
+/** The columns of this list — on the search page, the workspace's. */
+const columns = computed(() => preferences.columnsFor(props.scope))
 
 const columnsOpen = ref(false)
 
@@ -219,7 +227,7 @@ const addableLevels = computed(() => [...addableBuiltins.value, ...addableMetada
 
 /** Only fields the grid does not already carry, so the list shrinks as you add. */
 const addableFields = computed(() => {
-  const present = new Set(preferences.columns.map((c) => c.id))
+  const present = new Set(columns.value.map((c) => c.id))
   return offeredFields.value.filter((f) => !present.has(f.field))
 })
 
@@ -248,7 +256,7 @@ function defaultHeaderOf(column: ColumnPref): string {
 
 function onAddColumn(field: { field: string } | null) {
   if (field) {
-    preferences.addColumn(field.field)
+    preferences.addColumn(props.scope, field.field)
   }
 }
 </script>

@@ -9,7 +9,8 @@ import { defineStore } from 'pinia'
 import { showError } from '@nextcloud/dialogs'
 import { SearchApi } from '../services/SearchApi'
 import { useI18n } from '../composables/useI18n'
-import type { ColumnPref, GroupScope, Preferences } from '../types/Search'
+import { useSearchStore } from './searchStore'
+import type { ColumnPref, GroupScope, Preferences, WorkspaceLayout } from '../types/Search'
 
 /**
  * A copy that shares nothing with the store: the columns are edited in place,
@@ -19,6 +20,45 @@ import type { ColumnPref, GroupScope, Preferences } from '../types/Search'
  */
 function detached(preferences: Preferences): Preferences {
   return JSON.parse(JSON.stringify(preferences)) as Preferences
+}
+
+/**
+ * The workspace the search page runs in, whose layout it shows. Read at call
+ * time: the search store reads this one too.
+ */
+function currentWorkspace(): number | null {
+  return useSearchStore().workspaceId
+}
+
+/**
+ * @param columns what to copy, so a workspace's columns share nothing with the general ones
+ */
+function copied(columns: ColumnPref[]): ColumnPref[] {
+  return columns.map((column) => ({ ...column }))
+}
+
+/** The general grouping fields, as the store holds them. */
+type GroupingHolder = Pick<State, 'grouping' | 'favoritesGrouping'>
+
+/**
+ * Puts a new list of levels in place: the general grouping fields are
+ * assigned on the store itself, so its state sees the change.
+ * @param store the preferences store
+ * @param scope which result list
+ * @param layout the layout the levels belong to
+ * @param levels the levels
+ */
+function setGrouping(
+  store: GroupingHolder,
+  scope: GroupScope,
+  layout: Pick<WorkspaceLayout, 'grouping'>,
+  levels: string[],
+) {
+  if (scope === 'favorites') {
+    store.favoritesGrouping = levels
+  } else {
+    layout.grouping = levels
+  }
 }
 
 /** Mirrors the server's cap; offering more levels would silently drop them. */
@@ -50,6 +90,8 @@ interface State {
   buttonText: boolean
   /** Colour for the marked search terms in a preview; '' for the default. */
   highlightColor: string
+  /** The search page's layouts per workspace; see `WorkspaceLayout`. */
+  workspaceLayouts: WorkspaceLayout[]
   loaded: boolean
   /**
    * What the server last confirmed, so a save that fails can put the screen
@@ -73,22 +115,47 @@ export const usePreferencesStore = defineStore('preferences', {
     searchContent: false,
     buttonText: false,
     highlightColor: '',
+    workspaceLayouts: [],
     loaded: false,
     revision: 0,
     stored: null,
   }),
 
   getters: {
-    visibleColumns: (state): ColumnPref[] => state.columns.filter((c) => c.visible),
+    /**
+     * The layout one result list shows. On the search page each workspace may
+     * have its own — a law firm's matters and an HR department's contracts
+     * are not read through the same columns — and one that has none yet, or
+     * "all workspaces", shows the general layout. Favourites run in no
+     * workspace, so they always show the general columns.
+     * @param state
+     */
+    layoutFor: (state) => (scope: GroupScope): { columns: ColumnPref[], grouping: string[] } => {
+      if (scope === 'favorites') {
+        return { columns: state.columns, grouping: state.favoritesGrouping }
+      }
+      const realmId = currentWorkspace()
+      return (realmId !== null && state.workspaceLayouts.find((layout) => layout.realmId === realmId))
+        || { columns: state.columns, grouping: state.grouping }
+    },
+
+    /** The columns of one result list, in their order; see layoutFor. */
+    columnsFor(): (scope: GroupScope) => ColumnPref[] {
+      return (scope) => this.layoutFor(scope).columns
+    },
+
+    visibleColumnsFor(): (scope: GroupScope) => ColumnPref[] {
+      return (scope) => this.layoutFor(scope).columns.filter((c) => c.visible)
+    },
 
     /**
      * The grouping levels of one result list. Search and Favorites are separate
      * pages showing different sets, so they keep separate levels — grouping the
      * search by "Type" should not silently regroup the favorites too.
-     * @param state
      */
-    groupingFor: (state) => (scope: GroupScope): string[] =>
-      (scope === 'favorites' ? state.favoritesGrouping : state.grouping),
+    groupingFor(): (scope: GroupScope) => string[] {
+      return (scope) => this.layoutFor(scope).grouping
+    },
   },
 
   actions: {
@@ -117,6 +184,7 @@ export const usePreferencesStore = defineStore('preferences', {
       this.searchContent = preferences.searchContent ?? false
       this.buttonText = preferences.buttonText ?? false
       this.highlightColor = preferences.highlightColor ?? ''
+      this.workspaceLayouts = preferences.workspaceLayouts ?? []
       this.loaded = true
       this.stored = detached(preferences)
     },
@@ -137,6 +205,7 @@ export const usePreferencesStore = defineStore('preferences', {
           searchContent: this.searchContent,
           buttonText: this.buttonText,
           highlightColor: this.highlightColor,
+          workspaceLayouts: this.workspaceLayouts,
         })
         // Adopt only while this is still the newest save in flight; a later edit
         // has already sent its own, whose response is the one that counts.
@@ -157,28 +226,59 @@ export const usePreferencesStore = defineStore('preferences', {
     },
 
     /**
+     * The layout a change to a list's columns or grouping lands in: the
+     * workspace's own on the search page while a workspace is picked — made
+     * now, from a copy of the general one, if it has none yet — and the
+     * general one everywhere else.
+     * @param scope which result list
+     */
+    editable(scope: GroupScope): { columns: ColumnPref[], grouping: string[] } {
+      if (scope === 'favorites') {
+        return { columns: this.columns, grouping: this.favoritesGrouping }
+      }
+      const realmId = currentWorkspace()
+      if (realmId === null) {
+        return this
+      }
+      let layout = this.workspaceLayouts.find((candidate) => candidate.realmId === realmId)
+      if (!layout) {
+        layout = { realmId, columns: copied(this.columns), grouping: [...this.grouping] }
+        this.workspaceLayouts.push(layout)
+      }
+      return layout
+    },
+
+    /**
      * Appends a metadata column, visible, at the end of the grid.
+     * @param scope which result list
      * @param id
      */
-    addColumn(id: string) {
-      if (this.columns.some((c) => c.id === id)) {
+    addColumn(scope: GroupScope, id: string) {
+      const layout = this.editable(scope)
+      if (layout.columns.some((c) => c.id === id)) {
         return
       }
-      this.columns.push({ id, visible: true, label: '' })
+      layout.columns.push({ id, visible: true, label: '' })
       this.save()
     },
 
     /**
      * Metadata columns can be removed outright; built-ins only hidden.
+     * @param scope which result list
      * @param id
      */
-    remove(id: string) {
-      this.columns = this.columns.filter((c) => c.id !== id)
+    remove(scope: GroupScope, id: string) {
+      // In place: on Favorites the layout is a view onto the store's own list.
+      const columns = this.editable(scope).columns
+      const index = columns.findIndex((c) => c.id === id)
+      if (index !== -1) {
+        columns.splice(index, 1)
+      }
       this.save()
     },
 
-    toggle(id: string) {
-      const column = this.columns.find((c) => c.id === id)
+    toggle(scope: GroupScope, id: string) {
+      const column = this.editable(scope).columns.find((c) => c.id === id)
       // Name identifies the row; hiding it would leave an unreadable grid, and
       // the server refuses it anyway.
       if (!column || id === 'name') {
@@ -188,8 +288,8 @@ export const usePreferencesStore = defineStore('preferences', {
       this.save()
     },
 
-    rename(id: string, label: string) {
-      const column = this.columns.find((c) => c.id === id)
+    rename(scope: GroupScope, id: string, label: string) {
+      const column = this.editable(scope).columns.find((c) => c.id === id)
       if (column) {
         column.label = label.trim()
         this.save()
@@ -199,30 +299,24 @@ export const usePreferencesStore = defineStore('preferences', {
     /**
      * Name stays first — the grid pins it while the rest scrolls sideways, and
      * the server puts it back there anyway — so it neither moves nor is passed.
+     * @param scope which result list
      * @param id
      * @param direction
      */
-    move(id: string, direction: -1 | 1) {
-      const from = this.columns.findIndex((c) => c.id === id)
+    move(scope: GroupScope, id: string, direction: -1 | 1) {
+      const columns = this.editable(scope).columns
+      const from = columns.findIndex((c) => c.id === id)
       const to = from + direction
-      if (id === 'name' || from === -1 || to < 1 || to >= this.columns.length) {
+      if (id === 'name' || from === -1 || to < 1 || to >= columns.length) {
         return
       }
-      const [column] = this.columns.splice(from, 1)
-      this.columns.splice(to, 0, column!)
+      const [column] = columns.splice(from, 1)
+      columns.splice(to, 0, column!)
       this.save()
     },
 
-    /**
-     * The levels of one scope, as a mutable array.
-     * @param scope which result list
-     */
-    levels(scope: GroupScope): string[] {
-      return scope === 'favorites' ? this.favoritesGrouping : this.grouping
-    },
-
     addGrouping(scope: GroupScope, level: string) {
-      const levels = this.levels(scope)
+      const levels = this.editable(scope).grouping
       if (!level || levels.includes(level) || levels.length >= MAX_GROUPING_LEVELS) {
         return
       }
@@ -231,12 +325,8 @@ export const usePreferencesStore = defineStore('preferences', {
     },
 
     removeGrouping(scope: GroupScope, level: string) {
-      const kept = this.levels(scope).filter((g) => g !== level)
-      if (scope === 'favorites') {
-        this.favoritesGrouping = kept
-      } else {
-        this.grouping = kept
-      }
+      const layout = this.editable(scope)
+      setGrouping(this, scope, layout, layout.grouping.filter((g) => g !== level))
       this.save()
     },
 
@@ -247,7 +337,7 @@ export const usePreferencesStore = defineStore('preferences', {
      * @param direction
      */
     moveGrouping(scope: GroupScope, level: string, direction: -1 | 1) {
-      const levels = this.levels(scope)
+      const levels = this.editable(scope).grouping
       const from = levels.indexOf(level)
       const to = from + direction
       if (from === -1 || to < 0 || to >= levels.length) {
@@ -259,12 +349,22 @@ export const usePreferencesStore = defineStore('preferences', {
     },
 
     clearGrouping(scope: GroupScope) {
-      if (scope === 'favorites') {
-        this.favoritesGrouping = []
-      } else {
-        this.grouping = []
-      }
+      setGrouping(this, scope, this.editable(scope), [])
       this.save()
+    },
+
+    /**
+     * The columns and grouping of one list back to the defaults — in a
+     * workspace that workspace's only, which then starts from the defaults
+     * rather than from the general layout. An empty column list makes the
+     * server rebuild the default columns, so the defaults live in one place.
+     * @param scope which result list
+     */
+    async resetLayout(scope: GroupScope) {
+      const layout = this.editable(scope)
+      layout.columns.splice(0)
+      setGrouping(this, scope, layout, [])
+      await this.save()
     },
 
     setPageSize(pageSize: number) {
@@ -343,6 +443,7 @@ export const usePreferencesStore = defineStore('preferences', {
       this.doubleClick = ''
       this.sidebarPinned = false
       this.buttonText = false
+      this.workspaceLayouts = []
       // An empty column list makes the server rebuild the defaults and hand
       // them back, so the defaults live in one place.
       await this.save()

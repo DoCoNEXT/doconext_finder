@@ -48,6 +48,8 @@ class PreferencesController extends ApiController
      * @param list<array<string,mixed>> $columns
      * @param list<string> $grouping ordered grouping levels for the search results
      * @param list<string> $favoritesGrouping the same, for the favorites list
+     * @param list<array<string,mixed>> $workspaceLayouts the search page's columns
+     *                                                   and grouping per workspace
      */
     #[NoAdminRequired]
     #[FrontpageRoute(verb: 'PUT', url: '/api/preferences')]
@@ -64,6 +66,7 @@ class PreferencesController extends ApiController
         string $highlightColor = '',
         bool $searchContent = false,
         bool $buttonText = false,
+        array $workspaceLayouts = [],
     ): DataResponse {
         $uid = $this->userSession->getUser()?->getUID();
 
@@ -82,6 +85,7 @@ class PreferencesController extends ApiController
                 'highlightColor'    => $highlightColor,
                 'searchContent'     => $searchContent,
                 'buttonText'        => $buttonText,
+                'workspaceLayouts'  => $workspaceLayouts,
             ]));
     }
 }
