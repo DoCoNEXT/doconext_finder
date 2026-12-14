@@ -6,6 +6,8 @@ numbers are the ones in `appinfo/info.xml`.
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-14
+
 ### Added
 - Smart Search finds a client, a party or a case by name or number, where it
   used to find nothing. "All documents of client Kortewind" narrows the search
