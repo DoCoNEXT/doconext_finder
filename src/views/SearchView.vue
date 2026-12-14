@@ -715,6 +715,9 @@ async function save() {
     display: flex;
     align-items: center;
     gap: 8px;
+    // Room for the picker's label, which sits on its top border and reaches
+    // above the line; on the bar, so the box and buttons stay level with it.
+    padding-top: 6px;
     margin-bottom: 10px;
 
     // The box gives way, never the actions. Without this the buttons shrink to
@@ -743,6 +746,9 @@ async function save() {
 
     :deep(.button-vue) {
       flex: 0 0 auto;
+      // The chevron in line with the switch above and the picker's border,
+      // not inset by the button's padding and the room around its icon.
+      margin-inline-start: -10px;
     }
   }
 
@@ -805,9 +811,13 @@ async function save() {
 
   // As wide as what it says: a switch spanning the page would flip from a click
   // far to the right of its label.
+  // The switch's track starts at the bar's left edge, under the picker's
+  // border, not 9px in: that is the padding NcCheckboxRadioSwitch puts around
+  // its content, drawn as nothing.
   &__contents {
     width: fit-content;
     margin-bottom: 4px;
+    margin-inline-start: -9px;
   }
 
   &__panel {

@@ -82,6 +82,9 @@ numbers are the ones in `appinfo/info.xml`.
   labels read "&amp;"; a "<" in a name or search term no longer disappears.
 - A result's name is no longer underlined under the mouse, as if one click
   would open it: one click selects it, a double click opens it.
+- The workspace picker lines up with the search box and the buttons beside
+  it, where it sat a pixel lower, and the switch and "Filters" below start
+  at its left edge instead of a little further in.
 
 ## [0.12.0] - 2026-11-12
 

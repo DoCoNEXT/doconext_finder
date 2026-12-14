@@ -80,12 +80,15 @@ const choice = computed<ScopeRealm>({
  * NcSelect's own width, which it will not go below (260px, measured), and
  * fixed there: left to size itself it grew with the name chosen, and the box
  * beside it jumped. A longer name ellipsizes; the open list shows it whole.
- * Its bottom margin is meant for a column of fields; on a line of controls
- * centred on the box it pushed it out of line.
+ * Its margins (6px above, for the label, and 4px below) are meant for a
+ * column of fields; on a line of controls centred on the box they put it a
+ * pixel below the box beside it. The room its label needs above the border is
+ * the bar's, so the whole line moves down with it. Aimed through NcSelect's own
+ * classes, because it sets that margin on three of them and loads after us.
  */
-.workspace-picker {
+.workspace-picker.nc-select.v-select {
   flex: 0 0 260px;
   width: 260px;
-  margin-bottom: 0;
+  margin: 0;
 }
 </style>
