@@ -20,65 +20,68 @@
         Icons only unless the user asked for words (personal settings): with
         the workspace in front, three labelled buttons left the box a third of
         the line. Each keeps its name as its accessible name and its tooltip,
-        so without the words it is still a button with a name.
+        so without the words it is still a button with a name. One group, so a
+        narrow window moves them to the next line together.
 
         While a search runs, its button stops it: a search inside many files
         can take a while, and waiting it out was the only way back.
       -->
-      <NcButton v-if="store.loading"
-                variant="secondary"
-                :aria-label="t('Stop')"
-                :title="t('Stop')"
-                @click="store.stop()">
-        <template #icon>
-          <Square :size="20" />
-        </template>
-        <template v-if="buttonText">
-          {{ t('Stop') }}
-        </template>
-      </NcButton>
-      <NcButton v-else
-                variant="primary"
-                :aria-label="t('Search')"
-                :title="t('Search')"
-                @click="search">
-        <template #icon>
-          <Search :size="20" />
-        </template>
-        <template v-if="buttonText">
-          {{ t('Search') }}
-        </template>
-      </NcButton>
-      <NcButton variant="secondary"
-                :disabled="!store.hasCriteria"
-                :aria-label="t('Save')"
-                :title="t('Save this search')"
-                @click="save">
-        <template #icon>
-          <Save :size="20" />
-        </template>
-        <template v-if="buttonText">
-          {{ t('Save') }}
-        </template>
-      </NcButton>
-      <!--
-        Clearing by hand meant emptying the box, putting both presets back on
-        "any" and deleting every condition row one by one — five actions to get
-        back to where the page starts.
-      -->
-      <NcButton variant="tertiary"
-                :disabled="!store.hasCriteria && !store.searched"
-                :aria-label="t('New search')"
-                :title="t('Clear the term, the filters and the results')"
-                @click="newSearch">
-        <template #icon>
-          <X :size="20" />
-        </template>
-        <template v-if="buttonText">
-          {{ t('New search') }}
-        </template>
-      </NcButton>
-      <DetailsPanelToggle />
+      <div class="finder__actions">
+        <NcButton v-if="store.loading"
+                  variant="secondary"
+                  :aria-label="t('Stop')"
+                  :title="t('Stop')"
+                  @click="store.stop()">
+          <template #icon>
+            <Square :size="20" />
+          </template>
+          <template v-if="buttonText">
+            {{ t('Stop') }}
+          </template>
+        </NcButton>
+        <NcButton v-else
+                  variant="primary"
+                  :aria-label="t('Search')"
+                  :title="t('Search')"
+                  @click="search">
+          <template #icon>
+            <Search :size="20" />
+          </template>
+          <template v-if="buttonText">
+            {{ t('Search') }}
+          </template>
+        </NcButton>
+        <NcButton variant="secondary"
+                  :disabled="!store.hasCriteria"
+                  :aria-label="t('Save')"
+                  :title="t('Save this search')"
+                  @click="save">
+          <template #icon>
+            <Save :size="20" />
+          </template>
+          <template v-if="buttonText">
+            {{ t('Save') }}
+          </template>
+        </NcButton>
+        <!--
+          Clearing by hand meant emptying the box, putting both presets back on
+          "any" and deleting every condition row one by one — five actions to get
+          back to where the page starts.
+        -->
+        <NcButton variant="tertiary"
+                  :disabled="!store.hasCriteria && !store.searched"
+                  :aria-label="t('New search')"
+                  :title="t('Clear the term, the filters and the results')"
+                  @click="newSearch">
+          <template #icon>
+            <X :size="20" />
+          </template>
+          <template v-if="buttonText">
+            {{ t('New search') }}
+          </template>
+        </NcButton>
+        <DetailsPanelToggle />
+      </div>
     </div>
 
     <!--
@@ -714,6 +717,7 @@ async function save() {
   // on it — the buttons belong to the box, not to the row below.
   &__bar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
     // Room for the picker's label, which sits on its top border and reaches
@@ -731,9 +735,20 @@ async function save() {
     }
   }
 
+  // Gives way down to a width a term still fits in, and then the buttons move
+  // to the next line; below that the box would vanish under its own AI button.
   &__term {
-    flex: 1 1 auto;
-    min-width: 0;
+    flex: 1 1 240px;
+    min-width: min(240px, 100%);
+  }
+
+  // Together while they fit; narrower than the four of them, they wrap too
+  // rather than run off the edge.
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
   }
 
   &__toggle {
