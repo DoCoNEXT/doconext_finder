@@ -104,7 +104,9 @@ export interface ActiveFilter {
 export function activeFilters(t: Translate, query: SearchState, metadata: MetadataField[] = []): ActiveFilter[] {
   const filters: ActiveFilter[] = []
 
-  if (query.scope) {
+  // Not the workspace alone: that is where the search runs, shown in front of
+  // the box, and no chip would take it away.
+  if (query.scope && query.scope.level !== 'realm') {
     filters.push({ key: 'scope', kind: 'scope', label: scopePhrase(t, query) })
   }
 

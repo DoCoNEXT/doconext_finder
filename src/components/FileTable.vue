@@ -223,7 +223,7 @@ onBeforeUnmount(() => resizes.disconnect())
 
 const metadata = computed(() => search.metadata)
 
-const columns = computed(() => preferences.visibleColumns)
+const columns = computed(() => preferences.visibleColumnsFor(props.scope))
 
 const allRows = computed(() =>
   buildRows(t, props.files, preferences.groupingFor(props.scope)))

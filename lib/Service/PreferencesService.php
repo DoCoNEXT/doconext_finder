@@ -49,6 +49,12 @@ class PreferencesService
      */
     private const MAX_GROUPING_LEVELS = 4;
 
+    /**
+     * How many workspaces keep a layout of their own. Far more than anyone
+     * works in; it only stops the stored value from growing without end.
+     */
+    private const MAX_WORKSPACE_LAYOUTS = 100;
+
     /** Page sizes offered. Bounded because every row costs a preview request later. */
     public const PAGE_SIZES = [25, 50, 100, 200];
 
@@ -121,6 +127,9 @@ class PreferencesService
             // while the search results are grouped by type is a normal thing to
             // want, so the two keep separate levels.
             'favoritesGrouping' => $this->sanitiseGrouping($raw['favoritesGrouping'] ?? []),
+            // The search page's columns and grouping for each workspace whose
+            // layout the user changed; the others follow the ones above.
+            'workspaceLayouts' => $this->sanitiseWorkspaceLayouts($raw['workspaceLayouts'] ?? []),
             'pageSize'      => in_array($pageSize, self::PAGE_SIZES, true) ? $pageSize : 50,
             // A metadata key is a valid sort too, as long as it is still indexed.
             'sort'          => $this->sanitiseSort($sort),
@@ -130,6 +139,9 @@ class PreferencesService
             'sidebarPinned' => (bool)($raw['sidebarPinned'] ?? false),
             // Whether a new search starts with "search file contents too" on.
             'searchContent' => (bool)($raw['searchContent'] ?? false),
+            // Whether the buttons beside the search box say their name, or
+            // show their icon only (the default, which leaves the box room).
+            'buttonText'    => (bool)($raw['buttonText'] ?? false),
             'highlightColor' => $this->sanitiseColour($raw['highlightColor'] ?? ''),
         ];
     }
@@ -178,6 +190,36 @@ class PreferencesService
             && $this->metadataFields->isFilterable(MetadataFields::key($sort))
                 ? $sort
                 : 'mtime';
+    }
+
+    /**
+     * The columns and grouping of each workspace that has its own, cleaned as
+     * the general ones are. A workspace is named by its id only: whether the
+     * user may still open it is Core's to say, and a layout for one they lost
+     * does no harm — it is only read when that workspace is picked.
+     *
+     * @return list<array{realmId: int, columns: list<array{id: string, visible: bool, label: string}>, grouping: list<string>}>
+     */
+    private function sanitiseWorkspaceLayouts(mixed $raw): array
+    {
+        $layouts = [];
+        foreach (is_array($raw) ? $raw : [] as $entry) {
+            if (!is_array($entry) || count($layouts) >= self::MAX_WORKSPACE_LAYOUTS) {
+                continue;
+            }
+            $realmId = $entry['realmId'] ?? null;
+            $realmId = is_int($realmId) || (is_string($realmId) && ctype_digit($realmId)) ? (int)$realmId : 0;
+            if ($realmId <= 0 || in_array($realmId, array_column($layouts, 'realmId'), true)) {
+                continue;
+            }
+            $layouts[] = [
+                'realmId'  => $realmId,
+                'columns'  => $this->sanitiseColumns($entry['columns'] ?? null),
+                'grouping' => $this->sanitiseGrouping($entry['grouping'] ?? []),
+            ];
+        }
+
+        return $layouts;
     }
 
     /**

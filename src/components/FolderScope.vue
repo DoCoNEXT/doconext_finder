@@ -1,6 +1,6 @@
 <template>
   <div class="folder-scope"
-       :title="disabled ? t('Clear the workspace scope to search a folder instead') : t('Search inside one folder')">
+       :title="disabled ? t('Clear the entity type or entity to search a folder instead') : t('Search inside one folder')">
     <!--
       Drawn as a field, not a button: it holds a value — where the search looks —
       and a button among the selects read as something to do rather than
@@ -81,11 +81,13 @@ const store = useSearchStore()
 const chosen = computed(() => (store.query.scope?.level === 'folder' ? store.query.scope : null))
 
 /**
- * A folder and a workspace are alternatives, not a cascade — see FileScope. So
+ * A folder and an entity are alternatives, not a cascade — see FileScope. So
  * whichever the user answered first holds the scope until they clear it, and the
  * other side says why it is unavailable rather than silently doing nothing.
+ * The workspace alone does not count: it is where the search runs, and a folder
+ * narrows it as any filter would.
  */
-const disabled = computed(() => store.query.scope !== null && store.query.scope.level !== 'folder')
+const disabled = computed(() => store.query.scope?.level === 'entity' || store.query.scope?.level === 'entityType')
 
 async function browse() {
   const picker = getFilePickerBuilder(t('Search inside which folder?'))
@@ -110,17 +112,19 @@ async function browse() {
     return
   }
 
+  const realmId = store.workspaceId
   store.query.scope = {
     level: 'folder',
     id: picked.fileid,
     // The name alone, not the path: the field is narrow and the last segment is
     // what people recognise. The full path is in the picker they just used.
     label: picked.basename || picked.path || t('Folder'),
+    ...(realmId !== null ? { realmId } : {}),
   }
 }
 
 function clear() {
-  store.query.scope = null
+  store.clearScope()
 }
 </script>
 

@@ -2,6 +2,8 @@
   <div ref="root" class="search-box">
     <div class="search-box__frame">
       <div class="search-box__field">
+        <!-- No magnifier in the field: the Search button beside it has one,
+             and two side by side read as two different things. -->
         <NcTextField
           :model-value="modelValue"
           :label="t('Search files')"
@@ -12,11 +14,7 @@
           aria-autocomplete="list"
           @update:model-value="onInput"
           @focus="open = true"
-          @keydown="onKeydown">
-          <template #icon>
-            <Search :size="20" />
-          </template>
-        </NcTextField>
+          @keydown="onKeydown" />
 
         <!--
           Overlaid on the field's trailing padding rather than placed beside it,
@@ -66,7 +64,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { NcButton, NcLoadingIcon, NcTextField } from '@nextcloud/vue'
-import { RotateCcwClock, Save, Search, Sparkles } from '@lucide/vue'
+import { RotateCcwClock, Save, Sparkles } from '@lucide/vue'
 import { useI18n } from '../composables/useI18n'
 import { useHistoryStore } from '../stores/historyStore'
 import { describeStored } from '../filters/describe'

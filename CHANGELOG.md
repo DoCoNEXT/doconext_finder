@@ -6,6 +6,8 @@ numbers are the ones in `appinfo/info.xml`.
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-14
+
 ### Added
 - Smart Search finds a client, a party or a case by name or number, where it
   used to find nothing. "All documents of client Kortewind" narrows the search
@@ -25,6 +27,34 @@ numbers are the ones in `appinfo/info.xml`.
   older one there is no switch.
 
 ### Changed
+- The workspace is chosen in front of the search box, "Search in", instead of
+  among the filters, and this browser remembers it for the next visit and the
+  next new search. It decides what a question can mean: Smart Search reads the
+  fields of that workspace and finds a named client there, where without one
+  it read your default workspace and "all documents of client Kortewind"
+  found nothing. Narrowing to an entity or a folder keeps the workspace;
+  "Clear filters" and "New search" leave it as it is. With one workspace
+  there is nothing to choose and nothing is shown. A workspace on its own is
+  no longer a search: "everything in this workspace" was too much to list.
+- Each workspace keeps its own columns and grouping on the search page: a
+  case number column added in a municipality's workspace no longer shows up
+  in the law firm's. A workspace starts from a copy of your general layout,
+  made the first time you change something there, so nothing you arranged
+  is lost. "All workspaces" and Favorites keep the general layout; column
+  widths stay per browser, as before. "Reset to defaults" in the Columns
+  dialog now resets that list's columns and grouping only — in a workspace,
+  only that workspace's — instead of every Finder setting; the personal
+  settings still reset everything.
+- Search, Save and New search beside the search box show their icon only,
+  with their name as a tooltip, so the box keeps its room beside "Search
+  in". The personal settings have a switch, "Show text on the buttons beside
+  the search box", for whoever prefers the words. The magnifier inside the
+  box is gone: the Search button carries it.
+- With a workspace chosen, adding a column, a condition or a grouping level
+  offers that workspace's fields only, and the fields no workspace owns. The
+  list used to hold every field of every workspace — "Number of social
+  housing units" in a municipality's search. A field already in use from
+  another workspace stays, with its name, until you take it away.
 - A click on a result's name opens it, and so does a double-click on its
   row; a click beside the name still selects it. What each of the two does
   is your choice in your personal settings: open it here, in Files in a new

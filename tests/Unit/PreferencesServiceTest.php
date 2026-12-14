@@ -60,6 +60,41 @@ class PreferencesServiceTest extends TestCase
     }
 
     /**
+     * Do:     read layouts kept per workspace, among them broken and repeated ones.
+     * Expect: one per workspace id, cleaned like the general columns; the rest dropped.
+     * Why:    the value comes from the browser, and a workspace keeps one layout.
+     */
+    public function testWorkspaceLayoutsAreOnePerWorkspace(): void
+    {
+        $layouts = $this->serviceReading(['workspaceLayouts' => [
+            ['realmId' => 163, 'columns' => [['id' => 'size', 'visible' => false]], 'grouping' => ['type', 'nonsense']],
+            ['realmId' => 163, 'columns' => [], 'grouping' => []],
+            ['realmId' => '7', 'columns' => [], 'grouping' => []],
+            ['realmId' => 0, 'columns' => [], 'grouping' => []],
+            ['realmId' => 'x', 'columns' => [], 'grouping' => []],
+            'not a layout',
+        ]])->get('alice')['workspaceLayouts'];
+
+        $this->assertSame([163, 7], array_column($layouts, 'realmId'));
+        $this->assertSame(['type'], $layouts[0]['grouping']);
+        $this->assertSame('name', $layouts[0]['columns'][0]['id']);
+        $size = array_values(array_filter($layouts[0]['columns'], static fn (array $c): bool => $c['id'] === 'size'));
+        $this->assertFalse($size[0]['visible']);
+        $this->assertSame([], $this->serviceReading([])->get('alice')['workspaceLayouts']);
+    }
+
+    /**
+     * Do:     read the button style of someone who never chose, and of someone who did.
+     * Expect: icons only when never chosen; text when they asked for it.
+     * Why:    the icons leave the search box the room beside the workspace picker.
+     */
+    public function testButtonTextIsTheUsersChoice(): void
+    {
+        $this->assertFalse($this->serviceReading([])->get('alice')['buttonText']);
+        $this->assertTrue($this->serviceReading(['buttonText' => true])->get('alice')['buttonText']);
+    }
+
+    /**
      * Do:     read the click choices of someone who never chose, and of someone who did.
      * Expect: '' (the package's default) when never chosen; a choice the package offers is kept.
      * Why:    the default lives in @doconext/nc-ui, so Core and Finder start alike.

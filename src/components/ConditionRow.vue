@@ -99,16 +99,18 @@ import {
   toUnix,
 } from '../filters/fields'
 import type { InputKind } from '../filters/fields'
-import { isMetadataField, metadataKeyOf } from '../filters/metadata'
+import { isMetadataField, metadataKeyOf, offeredIn } from '../filters/metadata'
 import { SearchApi } from '../services/SearchApi'
 import type { Condition, FieldsResponse, Operator, Principal } from '../types/Search'
 
 const { t } = useI18n()
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   condition: Condition
   schema: FieldsResponse
-}>()
+  /** The workspace the search runs in: only its fields are offered. */
+  realmId?: number | null
+}>(), { realmId: null })
 
 const emit = defineEmits<{
   (e: 'update:condition', value: Condition): void
@@ -129,8 +131,12 @@ const labelFor = (id: string) => (isMetadataField(id) ? metadataLabelOf(id) : fi
 const fieldOptions = computed<Option[]>(() => [
   ...Object.keys(props.schema.fields).map((id) => ({ id, label: fieldLabel(t, id) })),
   // Only indexed metadata can be compared against; the rest is display-only.
+  // The field this row already compares stays, even from another workspace:
+  // a condition that cannot show its field is one nobody can read or change.
   ...props.schema.metadata
     .filter((field) => field.filterable)
+    .filter((field) => field.field === props.condition.field
+      || offeredIn([field], props.realmId).length > 0)
     .map((field) => ({ id: field.field, label: field.label })),
 ])
 

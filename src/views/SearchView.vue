@@ -1,9 +1,11 @@
 <template>
   <div class="finder">
-    <!-- The box first, on a line of its own with the two buttons that act on
-         it; the filters that narrow it sit underneath. Type and Modified used
-         to share the line and pushed the box down to a third of the width. -->
+    <!-- The box first, on a line of its own with the workspace it is asked in
+         and the buttons that act on it; the filters that narrow it sit
+         underneath. Type and Modified used to share the line and pushed the
+         box down to a third of the width. -->
     <div class="finder__bar">
+      <WorkspacePicker />
       <SearchBox v-model="searchTerm"
                  class="finder__term"
                  :placeholder="termPlaceholder"
@@ -15,23 +17,49 @@
                  @understand="askAi" />
 
       <!--
+        Icons only unless the user asked for words (personal settings): with
+        the workspace in front, three labelled buttons left the box a third of
+        the line. Each keeps its name as its accessible name and its tooltip,
+        so without the words it is still a button with a name.
+
         While a search runs, its button stops it: a search inside many files
         can take a while, and waiting it out was the only way back.
       -->
-      <NcButton v-if="store.loading" variant="secondary" @click="store.stop()">
+      <NcButton v-if="store.loading"
+                variant="secondary"
+                :aria-label="t('Stop')"
+                :title="t('Stop')"
+                @click="store.stop()">
         <template #icon>
           <Square :size="20" />
         </template>
-        {{ t('Stop') }}
+        <template v-if="buttonText">
+          {{ t('Stop') }}
+        </template>
       </NcButton>
-      <NcButton v-else variant="primary" @click="search">
-        {{ t('Search') }}
+      <NcButton v-else
+                variant="primary"
+                :aria-label="t('Search')"
+                :title="t('Search')"
+                @click="search">
+        <template #icon>
+          <Search :size="20" />
+        </template>
+        <template v-if="buttonText">
+          {{ t('Search') }}
+        </template>
       </NcButton>
-      <NcButton variant="secondary" :disabled="!store.hasCriteria" @click="save">
+      <NcButton variant="secondary"
+                :disabled="!store.hasCriteria"
+                :aria-label="t('Save')"
+                :title="t('Save this search')"
+                @click="save">
         <template #icon>
           <Save :size="20" />
         </template>
-        {{ t('Save') }}
+        <template v-if="buttonText">
+          {{ t('Save') }}
+        </template>
       </NcButton>
       <!--
         Clearing by hand meant emptying the box, putting both presets back on
@@ -46,7 +74,9 @@
         <template #icon>
           <X :size="20" />
         </template>
-        {{ t('New search') }}
+        <template v-if="buttonText">
+          {{ t('New search') }}
+        </template>
       </NcButton>
       <DetailsPanelToggle />
     </div>
@@ -156,6 +186,7 @@
                       :key="index"
                       :condition="condition"
                       :schema="conditionSchema"
+                      :realm-id="store.workspaceId"
                       @update:condition="store.query.conditions.splice(index, 1, $event)"
                       @remove="store.query.conditions.splice(index, 1)" />
 
@@ -311,6 +342,7 @@ import ScopeSelector from '../components/ScopeSelector.vue'
 import FileTable from '../components/FileTable.vue'
 import SearchBox from '../components/SearchBox.vue'
 import ViewOptions from '../components/ViewOptions.vue'
+import WorkspacePicker from '../components/WorkspacePicker.vue'
 import { usePreferencesStore } from '../stores/preferencesStore'
 import DetailsPanelToggle from '../components/DetailsPanelToggle.vue'
 import type { ActiveFilter } from '../filters/describe'
@@ -331,6 +363,9 @@ const hasList = computed(() => store.loading
   || (store.searched && store.error !== 'scope-unavailable'))
 
 const preferences = usePreferencesStore()
+
+/** Whether the buttons beside the box say their name; see the personal settings. */
+const buttonText = computed(() => preferences.buttonText)
 
 // A new page starts with contents searched or not as the user chose in the
 // settings, once those have arrived — and only while nothing was searched or
@@ -406,7 +441,9 @@ async function askAi() {
     return
   }
 
-  const realmId = store.query.scope?.level === 'realm' ? store.query.scope.id : null
+  // The workspace in front of the box, also once the scope has narrowed
+  // inside it — a named record is looked up there, and nowhere else.
+  const realmId = store.workspaceId
   const understood = await distiller.distil(t, question, store.query, store.schema, realmId)
 
   if (understood) {
@@ -509,7 +546,7 @@ function orBefore(index: number): boolean {
 function clearFilter(filter: ActiveFilter) {
   switch (filter.kind) {
     case 'scope':
-      store.query.scope = null
+      store.clearScope()
       break
     case 'type':
       store.query.typePresets = store.query.typePresets.filter((id) => id !== filter.id)
@@ -528,9 +565,9 @@ function clearFilter(filter: ActiveFilter) {
   }
 }
 
-/** Every filter at once; the term, and whether it looks inside files, stay. */
+/** Every filter at once; the term, whether it looks inside files, and the workspace stay. */
 function clearFilters() {
-  store.query.scope = null
+  store.clearScope()
   store.query.typePresets = []
   store.query.customType = null
   store.query.modifiedPreset = 'any'
