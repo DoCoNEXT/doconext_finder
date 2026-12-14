@@ -336,7 +336,10 @@ const dateValue = computed({
   // centring the row would hang the boxes at different heights. They line up on
   // their bottom edge instead — the line the eye follows across the row.
   align-items: end;
-  gap: 8px;
+  // In a narrow window the boxes go under each other rather than off the
+  // edge; the rows apart by the room a label needs on the border above it.
+  flex-wrap: wrap;
+  gap: 14px 8px;
   margin-bottom: 8px;
 
   // NcSelect reserves a gap under itself for a row of its own; here the row is
@@ -354,8 +357,10 @@ const dateValue = computed({
     margin-bottom: 0;
   }
 
+  // From a width of its own, not its content's: a text field's is the whole
+  // line, which would send it to a line of its own even where it fits.
   &__value {
-    flex: 1 1 auto;
+    flex: 1 1 180px;
     min-width: 140px;
 
     // Words standing in for a box, so as tall as one: they sit on the middle
