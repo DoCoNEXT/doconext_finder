@@ -4,10 +4,10 @@
     to look like the other headers and still be reachable by keyboard. Drawn
     the way Core's SortHeaderButton draws it, so a table looks the same in
     both apps: the arrow shows once the column sorts, or while the pointer is
-    on it.
+    on it. The box and its states are dcn-bare-button's (@doconext/nc-ui).
   -->
   <button type="button"
-          class="sort"
+          class="dcn-bare-button sort"
           :class="{ 'sort--active': active }"
           :title="title"
           @click="$emit('sort', field)">
@@ -50,25 +50,11 @@ const title = computed(() => {
 .sort {
   display: inline-flex;
   align-items: center;
-  padding: 0;
-  border: none;
-  background: none;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
   user-select: none;
 
   &:hover,
   &--active {
-    color: var(--color-main-text);
-  }
-
-  // Nextcloud paints every plain button's hover and focus with a tinted
-  // background, at a weight a bare class does not reach; a header shows no
-  // box. Its focus ring, which core also draws, is left as it is.
-  &:hover,
-  &:focus {
-    background-color: transparent;
+    --dcn-bare-button-color: var(--color-main-text);
   }
 
   &__indicator {

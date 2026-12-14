@@ -56,7 +56,7 @@
                 A bare <button>, not NcButton: the whole group heading is the
                 control, and it must read as a heading row, not a button.
               -->
-              <button class="results__toggle" @click="toggle(row.id)">
+              <button type="button" class="dcn-bare-button results__toggle" @click="toggle(row.id)">
                 <component :is="collapsed.has(row.id) ? ChevronRight : ChevronDown" :size="18" />
                 <span>{{ row.label }}</span>
                 <span class="muted">({{ row.count }})</span>
@@ -91,7 +91,7 @@
                     height would break the row's line.
                   -->
                   <button type="button"
-                          class="results__open"
+                          class="dcn-bare-button results__open"
                           :class="{ 'results__open--opens': row.file.isFolder || nameAction !== 'details' }"
                           :title="row.file.isFolder ? t('Open folder') : fileOpenActionLabel(nameAction)"
                           @click.stop="openName(row.file, $event)"
@@ -593,12 +593,6 @@ function nudge(event: KeyboardEvent, column: ColumnPref) {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    background: none;
-    border: none;
-    padding: 0;
-    font: inherit;
-    color: inherit;
-    cursor: pointer;
   }
 
   &__group--l2,
@@ -704,25 +698,13 @@ function nudge(event: KeyboardEvent, column: ColumnPref) {
     line-height: 1.35;
   }
 
-  // Reads as the name it is, and as a link when it opens something.
+  // Reads as the name it is, and as a link when it opens something. The box
+  // and the states are dcn-bare-button's (@doconext/nc-ui).
   &__open {
-    min-height: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
     text-align: start;
-    cursor: pointer;
 
     &--opens:hover {
       text-decoration: underline;
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--color-primary-element);
-      outline-offset: 2px;
     }
   }
 
